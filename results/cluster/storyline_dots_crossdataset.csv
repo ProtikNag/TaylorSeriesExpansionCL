@@ -1,0 +1,513 @@
+dataset,method,variant,order,acc,n_unique
+cora,finetune,base,0 1 2,72.7998,6
+cora,finetune,base,0 2 1,73.5772,6
+cora,finetune,base,1 0 2,66.5233,6
+cora,finetune,base,1 2 0,70.0914,6
+cora,finetune,base,2 0 1,71.789,6
+cora,finetune,base,2 1 0,77.8434,6
+cora,er,base,0 1 2,74.3667,6
+cora,er,base,0 2 1,75.4939,6
+cora,er,base,1 0 2,75.9983,6
+cora,er,base,1 2 0,77.4255,6
+cora,er,base,2 0 1,73.3982,6
+cora,er,base,2 1 0,81.2339,6
+cora,der,base,0 1 2,72.8477,6
+cora,der,base,0 2 1,77.6305,6
+cora,der,base,1 0 2,70.0635,6
+cora,der,base,1 2 0,80.4383,6
+cora,der,base,2 0 1,72.1063,6
+cora,der,base,2 1 0,73.8197,6
+cora,ser,base,0 1 2,81.2042,6
+cora,ser,base,0 2 1,82.6217,6
+cora,ser,base,1 0 2,81.4749,6
+cora,ser,base,1 2 0,82.6484,6
+cora,ser,base,2 0 1,83.2141,6
+cora,ser,base,2 1 0,83.3804,6
+cora,ewc,base,0 1 2,81.3903,6
+cora,ewc,base,0 2 1,77.1736,6
+cora,ewc,base,1 0 2,77.884,6
+cora,ewc,base,1 2 0,79.9981,6
+cora,ewc,base,2 0 1,75.9805,6
+cora,ewc,base,2 1 0,88.0091,6
+cora,sr,base,0 1 2,72.7998,6
+cora,sr,base,0 2 1,73.1429,6
+cora,sr,base,1 0 2,66.3808,6
+cora,sr,base,1 2 0,69.949,6
+cora,sr,base,2 0 1,71.5294,6
+cora,sr,base,2 1 0,78.2707,6
+cora,finetune,HTCL,0 1 2,78.3692,3
+cora,finetune,HTCL,0 2 1,80.0168,3
+cora,finetune,HTCL,1 0 2,78.3692,3
+cora,finetune,HTCL,1 2 0,81.2043,3
+cora,finetune,HTCL,2 0 1,80.0168,3
+cora,finetune,HTCL,2 1 0,81.2043,3
+cora,er,HTCL,0 1 2,82.2648,3
+cora,er,HTCL,0 2 1,81.8813,3
+cora,er,HTCL,1 0 2,82.2648,3
+cora,er,HTCL,1 2 0,76.8248,3
+cora,er,HTCL,2 0 1,81.8813,3
+cora,er,HTCL,2 1 0,76.8248,3
+cora,der,HTCL,0 1 2,75.7219,3
+cora,der,HTCL,0 2 1,79.7869,3
+cora,der,HTCL,1 0 2,75.7219,3
+cora,der,HTCL,1 2 0,80.5683,3
+cora,der,HTCL,2 0 1,79.7869,3
+cora,der,HTCL,2 1 0,80.5683,3
+cora,ser,HTCL,0 1 2,82.5736,3
+cora,ser,HTCL,0 2 1,84.7454,3
+cora,ser,HTCL,1 0 2,82.5736,3
+cora,ser,HTCL,1 2 0,83.3846,3
+cora,ser,HTCL,2 0 1,84.7454,3
+cora,ser,HTCL,2 1 0,83.3846,3
+cora,ewc,HTCL,0 1 2,80.0645,3
+cora,ewc,HTCL,0 2 1,83.4538,3
+cora,ewc,HTCL,1 0 2,80.0645,3
+cora,ewc,HTCL,1 2 0,87.4437,3
+cora,ewc,HTCL,2 0 1,83.4538,3
+cora,ewc,HTCL,2 1 0,87.4437,3
+cora,sr,HTCL,0 1 2,81.5482,3
+cora,sr,HTCL,0 2 1,80.0422,3
+cora,sr,HTCL,1 0 2,81.5482,3
+cora,sr,HTCL,1 2 0,82.0914,3
+cora,sr,HTCL,2 0 1,80.0422,3
+cora,sr,HTCL,2 1 0,82.0914,3
+20ng,finetune,base,2 5 1 7 8 4 3 6 0 9,52.4606,20
+20ng,finetune,base,2 5 7 1 8 4 3 6 0 9,52.266,20
+20ng,finetune,base,5 2 1 7 8 4 3 6 0 9,52.5827,20
+20ng,finetune,base,5 2 7 1 8 4 3 6 0 9,52.4784,20
+20ng,finetune,base,1 6 5 7 8 3 9 0 2 4,51.5312,20
+20ng,finetune,base,1 6 7 5 8 3 9 0 2 4,51.5312,20
+20ng,finetune,base,6 1 5 7 8 3 9 0 2 4,51.5312,20
+20ng,finetune,base,6 1 7 5 8 3 9 0 2 4,51.5312,20
+20ng,finetune,base,5 9 1 8 3 7 4 2 6 0,51.5312,20
+20ng,finetune,base,5 9 8 1 3 7 4 2 6 0,51.5312,20
+20ng,finetune,base,9 5 1 8 3 7 4 2 6 0,51.5312,20
+20ng,finetune,base,9 5 8 1 3 7 4 2 6 0,51.5312,20
+20ng,finetune,base,6 9 0 3 1 8 5 4 2 7,51.5312,20
+20ng,finetune,base,6 9 3 0 1 8 5 4 2 7,51.5312,20
+20ng,finetune,base,9 6 0 3 1 8 5 4 2 7,51.5312,20
+20ng,finetune,base,9 6 3 0 1 8 5 4 2 7,51.5312,20
+20ng,finetune,base,2 3 5 8 1 7 4 0 6 9,48.7674,20
+20ng,finetune,base,2 3 8 5 1 7 4 0 6 9,48.9342,20
+20ng,finetune,base,3 2 5 8 1 7 4 0 6 9,48.7137,20
+20ng,finetune,base,3 2 8 5 1 7 4 0 6 9,48.8791,20
+20ng,er,base,2 5 1 7 8 4 3 6 0 9,51.5312,20
+20ng,er,base,2 5 7 1 8 4 3 6 0 9,48.4688,20
+20ng,er,base,5 2 1 7 8 4 3 6 0 9,51.5312,20
+20ng,er,base,5 2 7 1 8 4 3 6 0 9,51.5312,20
+20ng,er,base,1 6 5 7 8 3 9 0 2 4,48.4688,20
+20ng,er,base,1 6 7 5 8 3 9 0 2 4,48.4688,20
+20ng,er,base,6 1 5 7 8 3 9 0 2 4,48.4688,20
+20ng,er,base,6 1 7 5 8 3 9 0 2 4,48.7829,20
+20ng,er,base,5 9 1 8 3 7 4 2 6 0,48.4688,20
+20ng,er,base,5 9 8 1 3 7 4 2 6 0,48.4688,20
+20ng,er,base,9 5 1 8 3 7 4 2 6 0,48.4688,20
+20ng,er,base,9 5 8 1 3 7 4 2 6 0,52.117,20
+20ng,er,base,6 9 0 3 1 8 5 4 2 7,51.5312,20
+20ng,er,base,6 9 3 0 1 8 5 4 2 7,51.5312,20
+20ng,er,base,9 6 0 3 1 8 5 4 2 7,51.5312,20
+20ng,er,base,9 6 3 0 1 8 5 4 2 7,51.5312,20
+20ng,er,base,2 3 5 8 1 7 4 0 6 9,62.4106,20
+20ng,er,base,2 3 8 5 1 7 4 0 6 9,48.4688,20
+20ng,er,base,3 2 5 8 1 7 4 0 6 9,51.5312,20
+20ng,er,base,3 2 8 5 1 7 4 0 6 9,51.5312,20
+20ng,der,base,2 5 1 7 8 4 3 6 0 9,51.5312,20
+20ng,der,base,2 5 7 1 8 4 3 6 0 9,51.5312,20
+20ng,der,base,5 2 1 7 8 4 3 6 0 9,51.5312,20
+20ng,der,base,5 2 7 1 8 4 3 6 0 9,51.5312,20
+20ng,der,base,1 6 5 7 8 3 9 0 2 4,51.5312,20
+20ng,der,base,1 6 7 5 8 3 9 0 2 4,51.5312,20
+20ng,der,base,6 1 5 7 8 3 9 0 2 4,51.5312,20
+20ng,der,base,6 1 7 5 8 3 9 0 2 4,51.5312,20
+20ng,der,base,5 9 1 8 3 7 4 2 6 0,51.5312,20
+20ng,der,base,5 9 8 1 3 7 4 2 6 0,51.5312,20
+20ng,der,base,9 5 1 8 3 7 4 2 6 0,51.5312,20
+20ng,der,base,9 5 8 1 3 7 4 2 6 0,51.5312,20
+20ng,der,base,6 9 0 3 1 8 5 4 2 7,51.5312,20
+20ng,der,base,6 9 3 0 1 8 5 4 2 7,51.5312,20
+20ng,der,base,9 6 0 3 1 8 5 4 2 7,51.5312,20
+20ng,der,base,9 6 3 0 1 8 5 4 2 7,51.5312,20
+20ng,der,base,2 3 5 8 1 7 4 0 6 9,51.5312,20
+20ng,der,base,2 3 8 5 1 7 4 0 6 9,52.2904,20
+20ng,der,base,3 2 5 8 1 7 4 0 6 9,52.184,20
+20ng,der,base,3 2 8 5 1 7 4 0 6 9,56.8757,20
+20ng,ser,base,2 5 1 7 8 4 3 6 0 9,51.5312,20
+20ng,ser,base,2 5 7 1 8 4 3 6 0 9,51.5312,20
+20ng,ser,base,5 2 1 7 8 4 3 6 0 9,48.4688,20
+20ng,ser,base,5 2 7 1 8 4 3 6 0 9,48.4688,20
+20ng,ser,base,1 6 5 7 8 3 9 0 2 4,51.5312,20
+20ng,ser,base,1 6 7 5 8 3 9 0 2 4,51.5598,20
+20ng,ser,base,6 1 5 7 8 3 9 0 2 4,62.0603,20
+20ng,ser,base,6 1 7 5 8 3 9 0 2 4,59.7444,20
+20ng,ser,base,5 9 1 8 3 7 4 2 6 0,55.4102,20
+20ng,ser,base,5 9 8 1 3 7 4 2 6 0,54.4813,20
+20ng,ser,base,9 5 1 8 3 7 4 2 6 0,55.6022,20
+20ng,ser,base,9 5 8 1 3 7 4 2 6 0,61.5099,20
+20ng,ser,base,6 9 0 3 1 8 5 4 2 7,51.5312,20
+20ng,ser,base,6 9 3 0 1 8 5 4 2 7,51.5312,20
+20ng,ser,base,9 6 0 3 1 8 5 4 2 7,51.5846,20
+20ng,ser,base,9 6 3 0 1 8 5 4 2 7,51.6225,20
+20ng,ser,base,2 3 5 8 1 7 4 0 6 9,57.6387,20
+20ng,ser,base,2 3 8 5 1 7 4 0 6 9,54.5204,20
+20ng,ser,base,3 2 5 8 1 7 4 0 6 9,54.9005,20
+20ng,ser,base,3 2 8 5 1 7 4 0 6 9,52.956,20
+20ng,ewc,base,2 5 1 7 8 4 3 6 0 9,51.5312,20
+20ng,ewc,base,2 5 7 1 8 4 3 6 0 9,51.5312,20
+20ng,ewc,base,5 2 1 7 8 4 3 6 0 9,51.5312,20
+20ng,ewc,base,5 2 7 1 8 4 3 6 0 9,51.5312,20
+20ng,ewc,base,1 6 5 7 8 3 9 0 2 4,51.5312,20
+20ng,ewc,base,1 6 7 5 8 3 9 0 2 4,51.5312,20
+20ng,ewc,base,6 1 5 7 8 3 9 0 2 4,51.5312,20
+20ng,ewc,base,6 1 7 5 8 3 9 0 2 4,51.5312,20
+20ng,ewc,base,5 9 1 8 3 7 4 2 6 0,51.5312,20
+20ng,ewc,base,5 9 8 1 3 7 4 2 6 0,51.5312,20
+20ng,ewc,base,9 5 1 8 3 7 4 2 6 0,51.5312,20
+20ng,ewc,base,9 5 8 1 3 7 4 2 6 0,51.5312,20
+20ng,ewc,base,6 9 0 3 1 8 5 4 2 7,51.5312,20
+20ng,ewc,base,6 9 3 0 1 8 5 4 2 7,51.5312,20
+20ng,ewc,base,9 6 0 3 1 8 5 4 2 7,51.5312,20
+20ng,ewc,base,9 6 3 0 1 8 5 4 2 7,51.5312,20
+20ng,ewc,base,2 3 5 8 1 7 4 0 6 9,51.5312,20
+20ng,ewc,base,2 3 8 5 1 7 4 0 6 9,51.5312,20
+20ng,ewc,base,3 2 5 8 1 7 4 0 6 9,51.6104,20
+20ng,ewc,base,3 2 8 5 1 7 4 0 6 9,51.7919,20
+20ng,sr,base,2 5 1 7 8 4 3 6 0 9,51.5977,20
+20ng,sr,base,2 5 7 1 8 4 3 6 0 9,51.5977,20
+20ng,sr,base,5 2 1 7 8 4 3 6 0 9,51.5977,20
+20ng,sr,base,5 2 7 1 8 4 3 6 0 9,51.5977,20
+20ng,sr,base,1 6 5 7 8 3 9 0 2 4,51.5312,20
+20ng,sr,base,1 6 7 5 8 3 9 0 2 4,51.5312,20
+20ng,sr,base,6 1 5 7 8 3 9 0 2 4,51.5312,20
+20ng,sr,base,6 1 7 5 8 3 9 0 2 4,51.5312,20
+20ng,sr,base,5 9 1 8 3 7 4 2 6 0,51.5312,20
+20ng,sr,base,5 9 8 1 3 7 4 2 6 0,51.5312,20
+20ng,sr,base,9 5 1 8 3 7 4 2 6 0,51.5312,20
+20ng,sr,base,9 5 8 1 3 7 4 2 6 0,51.5312,20
+20ng,sr,base,6 9 0 3 1 8 5 4 2 7,51.5312,20
+20ng,sr,base,6 9 3 0 1 8 5 4 2 7,51.5312,20
+20ng,sr,base,9 6 0 3 1 8 5 4 2 7,51.5312,20
+20ng,sr,base,9 6 3 0 1 8 5 4 2 7,51.5312,20
+20ng,sr,base,2 3 5 8 1 7 4 0 6 9,59.5278,20
+20ng,sr,base,2 3 8 5 1 7 4 0 6 9,59.4196,20
+20ng,sr,base,3 2 5 8 1 7 4 0 6 9,59.6919,20
+20ng,sr,base,3 2 8 5 1 7 4 0 6 9,59.5811,20
+20ng,finetune,HTCL,2 5 1 7 8 4 3 6 0 9,57.3882,5
+20ng,finetune,HTCL,2 5 7 1 8 4 3 6 0 9,57.3882,5
+20ng,finetune,HTCL,5 2 1 7 8 4 3 6 0 9,57.3882,5
+20ng,finetune,HTCL,5 2 7 1 8 4 3 6 0 9,57.3882,5
+20ng,finetune,HTCL,1 6 5 7 8 3 9 0 2 4,51.5312,5
+20ng,finetune,HTCL,1 6 7 5 8 3 9 0 2 4,51.5312,5
+20ng,finetune,HTCL,6 1 5 7 8 3 9 0 2 4,51.5312,5
+20ng,finetune,HTCL,6 1 7 5 8 3 9 0 2 4,51.5312,5
+20ng,finetune,HTCL,5 9 1 8 3 7 4 2 6 0,64.7978,5
+20ng,finetune,HTCL,5 9 8 1 3 7 4 2 6 0,64.7978,5
+20ng,finetune,HTCL,9 5 1 8 3 7 4 2 6 0,64.7978,5
+20ng,finetune,HTCL,9 5 8 1 3 7 4 2 6 0,64.7978,5
+20ng,finetune,HTCL,6 9 0 3 1 8 5 4 2 7,60.9649,5
+20ng,finetune,HTCL,6 9 3 0 1 8 5 4 2 7,60.9649,5
+20ng,finetune,HTCL,9 6 0 3 1 8 5 4 2 7,60.9649,5
+20ng,finetune,HTCL,9 6 3 0 1 8 5 4 2 7,60.9649,5
+20ng,finetune,HTCL,2 3 5 8 1 7 4 0 6 9,59.5999,5
+20ng,finetune,HTCL,2 3 8 5 1 7 4 0 6 9,59.5999,5
+20ng,finetune,HTCL,3 2 5 8 1 7 4 0 6 9,59.5999,5
+20ng,finetune,HTCL,3 2 8 5 1 7 4 0 6 9,59.5999,5
+20ng,er,HTCL,2 5 1 7 8 4 3 6 0 9,62.254,5
+20ng,er,HTCL,2 5 7 1 8 4 3 6 0 9,62.254,5
+20ng,er,HTCL,5 2 1 7 8 4 3 6 0 9,62.254,5
+20ng,er,HTCL,5 2 7 1 8 4 3 6 0 9,62.254,5
+20ng,er,HTCL,1 6 5 7 8 3 9 0 2 4,51.5312,5
+20ng,er,HTCL,1 6 7 5 8 3 9 0 2 4,51.5312,5
+20ng,er,HTCL,6 1 5 7 8 3 9 0 2 4,51.5312,5
+20ng,er,HTCL,6 1 7 5 8 3 9 0 2 4,51.5312,5
+20ng,er,HTCL,5 9 1 8 3 7 4 2 6 0,59.5414,5
+20ng,er,HTCL,5 9 8 1 3 7 4 2 6 0,59.5414,5
+20ng,er,HTCL,9 5 1 8 3 7 4 2 6 0,59.5414,5
+20ng,er,HTCL,9 5 8 1 3 7 4 2 6 0,59.5414,5
+20ng,er,HTCL,6 9 0 3 1 8 5 4 2 7,58.4547,5
+20ng,er,HTCL,6 9 3 0 1 8 5 4 2 7,58.4547,5
+20ng,er,HTCL,9 6 0 3 1 8 5 4 2 7,58.4547,5
+20ng,er,HTCL,9 6 3 0 1 8 5 4 2 7,58.4547,5
+20ng,er,HTCL,2 3 5 8 1 7 4 0 6 9,60.9196,5
+20ng,er,HTCL,2 3 8 5 1 7 4 0 6 9,60.9196,5
+20ng,er,HTCL,3 2 5 8 1 7 4 0 6 9,60.9196,5
+20ng,er,HTCL,3 2 8 5 1 7 4 0 6 9,60.9196,5
+20ng,der,HTCL,2 5 1 7 8 4 3 6 0 9,51.5312,5
+20ng,der,HTCL,2 5 7 1 8 4 3 6 0 9,51.5312,5
+20ng,der,HTCL,5 2 1 7 8 4 3 6 0 9,51.5312,5
+20ng,der,HTCL,5 2 7 1 8 4 3 6 0 9,51.5312,5
+20ng,der,HTCL,1 6 5 7 8 3 9 0 2 4,51.5312,5
+20ng,der,HTCL,1 6 7 5 8 3 9 0 2 4,51.5312,5
+20ng,der,HTCL,6 1 5 7 8 3 9 0 2 4,51.5312,5
+20ng,der,HTCL,6 1 7 5 8 3 9 0 2 4,51.5312,5
+20ng,der,HTCL,5 9 1 8 3 7 4 2 6 0,59.6602,5
+20ng,der,HTCL,5 9 8 1 3 7 4 2 6 0,59.6602,5
+20ng,der,HTCL,9 5 1 8 3 7 4 2 6 0,59.6602,5
+20ng,der,HTCL,9 5 8 1 3 7 4 2 6 0,59.6602,5
+20ng,der,HTCL,6 9 0 3 1 8 5 4 2 7,60.1253,5
+20ng,der,HTCL,6 9 3 0 1 8 5 4 2 7,60.1253,5
+20ng,der,HTCL,9 6 0 3 1 8 5 4 2 7,60.1253,5
+20ng,der,HTCL,9 6 3 0 1 8 5 4 2 7,60.1253,5
+20ng,der,HTCL,2 3 5 8 1 7 4 0 6 9,55.9077,5
+20ng,der,HTCL,2 3 8 5 1 7 4 0 6 9,55.9077,5
+20ng,der,HTCL,3 2 5 8 1 7 4 0 6 9,55.9077,5
+20ng,der,HTCL,3 2 8 5 1 7 4 0 6 9,55.9077,5
+20ng,ser,HTCL,2 5 1 7 8 4 3 6 0 9,67.6438,5
+20ng,ser,HTCL,2 5 7 1 8 4 3 6 0 9,67.6438,5
+20ng,ser,HTCL,5 2 1 7 8 4 3 6 0 9,67.6438,5
+20ng,ser,HTCL,5 2 7 1 8 4 3 6 0 9,67.6438,5
+20ng,ser,HTCL,1 6 5 7 8 3 9 0 2 4,65.087,5
+20ng,ser,HTCL,1 6 7 5 8 3 9 0 2 4,65.087,5
+20ng,ser,HTCL,6 1 5 7 8 3 9 0 2 4,65.087,5
+20ng,ser,HTCL,6 1 7 5 8 3 9 0 2 4,65.087,5
+20ng,ser,HTCL,5 9 1 8 3 7 4 2 6 0,51.5312,5
+20ng,ser,HTCL,5 9 8 1 3 7 4 2 6 0,51.5312,5
+20ng,ser,HTCL,9 5 1 8 3 7 4 2 6 0,51.5312,5
+20ng,ser,HTCL,9 5 8 1 3 7 4 2 6 0,51.5312,5
+20ng,ser,HTCL,6 9 0 3 1 8 5 4 2 7,63.8255,5
+20ng,ser,HTCL,6 9 3 0 1 8 5 4 2 7,63.8255,5
+20ng,ser,HTCL,9 6 0 3 1 8 5 4 2 7,63.8255,5
+20ng,ser,HTCL,9 6 3 0 1 8 5 4 2 7,63.8255,5
+20ng,ser,HTCL,2 3 5 8 1 7 4 0 6 9,61.1182,5
+20ng,ser,HTCL,2 3 8 5 1 7 4 0 6 9,61.1182,5
+20ng,ser,HTCL,3 2 5 8 1 7 4 0 6 9,61.1182,5
+20ng,ser,HTCL,3 2 8 5 1 7 4 0 6 9,61.1182,5
+20ng,ewc,HTCL,2 5 1 7 8 4 3 6 0 9,51.5312,5
+20ng,ewc,HTCL,2 5 7 1 8 4 3 6 0 9,51.5312,5
+20ng,ewc,HTCL,5 2 1 7 8 4 3 6 0 9,51.5312,5
+20ng,ewc,HTCL,5 2 7 1 8 4 3 6 0 9,51.5312,5
+20ng,ewc,HTCL,1 6 5 7 8 3 9 0 2 4,51.5846,5
+20ng,ewc,HTCL,1 6 7 5 8 3 9 0 2 4,51.5846,5
+20ng,ewc,HTCL,6 1 5 7 8 3 9 0 2 4,51.5846,5
+20ng,ewc,HTCL,6 1 7 5 8 3 9 0 2 4,51.5846,5
+20ng,ewc,HTCL,5 9 1 8 3 7 4 2 6 0,60.0658,5
+20ng,ewc,HTCL,5 9 8 1 3 7 4 2 6 0,60.0658,5
+20ng,ewc,HTCL,9 5 1 8 3 7 4 2 6 0,60.0658,5
+20ng,ewc,HTCL,9 5 8 1 3 7 4 2 6 0,60.0658,5
+20ng,ewc,HTCL,6 9 0 3 1 8 5 4 2 7,61.3847,5
+20ng,ewc,HTCL,6 9 3 0 1 8 5 4 2 7,61.3847,5
+20ng,ewc,HTCL,9 6 0 3 1 8 5 4 2 7,61.3847,5
+20ng,ewc,HTCL,9 6 3 0 1 8 5 4 2 7,61.3847,5
+20ng,ewc,HTCL,2 3 5 8 1 7 4 0 6 9,59.9937,5
+20ng,ewc,HTCL,2 3 8 5 1 7 4 0 6 9,59.9937,5
+20ng,ewc,HTCL,3 2 5 8 1 7 4 0 6 9,59.9937,5
+20ng,ewc,HTCL,3 2 8 5 1 7 4 0 6 9,59.9937,5
+20ng,sr,HTCL,2 5 1 7 8 4 3 6 0 9,63.4676,5
+20ng,sr,HTCL,2 5 7 1 8 4 3 6 0 9,63.4676,5
+20ng,sr,HTCL,5 2 1 7 8 4 3 6 0 9,63.4676,5
+20ng,sr,HTCL,5 2 7 1 8 4 3 6 0 9,63.4676,5
+20ng,sr,HTCL,1 6 5 7 8 3 9 0 2 4,55.7812,5
+20ng,sr,HTCL,1 6 7 5 8 3 9 0 2 4,55.7812,5
+20ng,sr,HTCL,6 1 5 7 8 3 9 0 2 4,55.7812,5
+20ng,sr,HTCL,6 1 7 5 8 3 9 0 2 4,55.7812,5
+20ng,sr,HTCL,5 9 1 8 3 7 4 2 6 0,51.5312,5
+20ng,sr,HTCL,5 9 8 1 3 7 4 2 6 0,51.5312,5
+20ng,sr,HTCL,9 5 1 8 3 7 4 2 6 0,51.5312,5
+20ng,sr,HTCL,9 5 8 1 3 7 4 2 6 0,51.5312,5
+20ng,sr,HTCL,6 9 0 3 1 8 5 4 2 7,52.7965,5
+20ng,sr,HTCL,6 9 3 0 1 8 5 4 2 7,52.7965,5
+20ng,sr,HTCL,9 6 0 3 1 8 5 4 2 7,52.7965,5
+20ng,sr,HTCL,9 6 3 0 1 8 5 4 2 7,52.7965,5
+20ng,sr,HTCL,2 3 5 8 1 7 4 0 6 9,59.9814,5
+20ng,sr,HTCL,2 3 8 5 1 7 4 0 6 9,59.9814,5
+20ng,sr,HTCL,3 2 5 8 1 7 4 0 6 9,59.9814,5
+20ng,sr,HTCL,3 2 8 5 1 7 4 0 6 9,59.9814,5
+cifar100,finetune,base,2 5 1 7 8 4 3 6 0 9,18.3,20
+cifar100,finetune,base,2 5 7 1 8 4 3 6 0 9,17.91,20
+cifar100,finetune,base,5 2 1 7 8 4 3 6 0 9,18.47,20
+cifar100,finetune,base,5 2 7 1 8 4 3 6 0 9,18.81,20
+cifar100,finetune,base,1 6 5 7 8 3 9 0 2 4,17.63,20
+cifar100,finetune,base,1 6 7 5 8 3 9 0 2 4,17.43,20
+cifar100,finetune,base,6 1 5 7 8 3 9 0 2 4,17.33,20
+cifar100,finetune,base,6 1 7 5 8 3 9 0 2 4,17.25,20
+cifar100,finetune,base,5 9 1 8 3 7 4 2 6 0,16.24,20
+cifar100,finetune,base,5 9 8 1 3 7 4 2 6 0,16.45,20
+cifar100,finetune,base,9 5 1 8 3 7 4 2 6 0,16.33,20
+cifar100,finetune,base,9 5 8 1 3 7 4 2 6 0,16.03,20
+cifar100,finetune,base,6 9 0 3 1 8 5 4 2 7,18.52,20
+cifar100,finetune,base,6 9 3 0 1 8 5 4 2 7,18.32,20
+cifar100,finetune,base,9 6 0 3 1 8 5 4 2 7,18.77,20
+cifar100,finetune,base,9 6 3 0 1 8 5 4 2 7,18.37,20
+cifar100,finetune,base,2 3 5 8 1 7 4 0 6 9,19.32,20
+cifar100,finetune,base,2 3 8 5 1 7 4 0 6 9,18.59,20
+cifar100,finetune,base,3 2 5 8 1 7 4 0 6 9,18.65,20
+cifar100,finetune,base,3 2 8 5 1 7 4 0 6 9,18.29,20
+cifar100,er,base,2 5 1 7 8 4 3 6 0 9,20.45,20
+cifar100,er,base,2 5 7 1 8 4 3 6 0 9,20.18,20
+cifar100,er,base,5 2 1 7 8 4 3 6 0 9,20.3,20
+cifar100,er,base,5 2 7 1 8 4 3 6 0 9,20.54,20
+cifar100,er,base,1 6 5 7 8 3 9 0 2 4,20.24,20
+cifar100,er,base,1 6 7 5 8 3 9 0 2 4,19.45,20
+cifar100,er,base,6 1 5 7 8 3 9 0 2 4,20.53,20
+cifar100,er,base,6 1 7 5 8 3 9 0 2 4,18.92,20
+cifar100,er,base,5 9 1 8 3 7 4 2 6 0,19.0,20
+cifar100,er,base,5 9 8 1 3 7 4 2 6 0,18.85,20
+cifar100,er,base,9 5 1 8 3 7 4 2 6 0,18.36,20
+cifar100,er,base,9 5 8 1 3 7 4 2 6 0,20.95,20
+cifar100,er,base,6 9 0 3 1 8 5 4 2 7,19.1,20
+cifar100,er,base,6 9 3 0 1 8 5 4 2 7,19.09,20
+cifar100,er,base,9 6 0 3 1 8 5 4 2 7,21.54,20
+cifar100,er,base,9 6 3 0 1 8 5 4 2 7,20.58,20
+cifar100,er,base,2 3 5 8 1 7 4 0 6 9,19.52,20
+cifar100,er,base,2 3 8 5 1 7 4 0 6 9,20.88,20
+cifar100,er,base,3 2 5 8 1 7 4 0 6 9,20.89,20
+cifar100,er,base,3 2 8 5 1 7 4 0 6 9,19.95,20
+cifar100,der,base,2 5 1 7 8 4 3 6 0 9,21.34,20
+cifar100,der,base,2 5 7 1 8 4 3 6 0 9,20.7,20
+cifar100,der,base,5 2 1 7 8 4 3 6 0 9,20.93,20
+cifar100,der,base,5 2 7 1 8 4 3 6 0 9,20.44,20
+cifar100,der,base,1 6 5 7 8 3 9 0 2 4,20.94,20
+cifar100,der,base,1 6 7 5 8 3 9 0 2 4,21.19,20
+cifar100,der,base,6 1 5 7 8 3 9 0 2 4,20.31,20
+cifar100,der,base,6 1 7 5 8 3 9 0 2 4,21.34,20
+cifar100,der,base,5 9 1 8 3 7 4 2 6 0,21.8,20
+cifar100,der,base,5 9 8 1 3 7 4 2 6 0,21.31,20
+cifar100,der,base,9 5 1 8 3 7 4 2 6 0,21.13,20
+cifar100,der,base,9 5 8 1 3 7 4 2 6 0,20.83,20
+cifar100,der,base,6 9 0 3 1 8 5 4 2 7,23.33,20
+cifar100,der,base,6 9 3 0 1 8 5 4 2 7,22.83,20
+cifar100,der,base,9 6 0 3 1 8 5 4 2 7,21.33,20
+cifar100,der,base,9 6 3 0 1 8 5 4 2 7,22.27,20
+cifar100,der,base,2 3 5 8 1 7 4 0 6 9,20.12,20
+cifar100,der,base,2 3 8 5 1 7 4 0 6 9,20.45,20
+cifar100,der,base,3 2 5 8 1 7 4 0 6 9,20.69,20
+cifar100,der,base,3 2 8 5 1 7 4 0 6 9,19.16,20
+cifar100,ewc,base,2 5 1 7 8 4 3 6 0 9,17.74,20
+cifar100,ewc,base,2 5 7 1 8 4 3 6 0 9,17.85,20
+cifar100,ewc,base,5 2 1 7 8 4 3 6 0 9,18.16,20
+cifar100,ewc,base,5 2 7 1 8 4 3 6 0 9,18.73,20
+cifar100,ewc,base,1 6 5 7 8 3 9 0 2 4,15.71,20
+cifar100,ewc,base,1 6 7 5 8 3 9 0 2 4,15.62,20
+cifar100,ewc,base,6 1 5 7 8 3 9 0 2 4,16.4,20
+cifar100,ewc,base,6 1 7 5 8 3 9 0 2 4,16.76,20
+cifar100,ewc,base,5 9 1 8 3 7 4 2 6 0,15.2,20
+cifar100,ewc,base,5 9 8 1 3 7 4 2 6 0,15.03,20
+cifar100,ewc,base,9 5 1 8 3 7 4 2 6 0,16.1,20
+cifar100,ewc,base,9 5 8 1 3 7 4 2 6 0,15.67,20
+cifar100,ewc,base,6 9 0 3 1 8 5 4 2 7,16.83,20
+cifar100,ewc,base,6 9 3 0 1 8 5 4 2 7,17.28,20
+cifar100,ewc,base,9 6 0 3 1 8 5 4 2 7,17.64,20
+cifar100,ewc,base,9 6 3 0 1 8 5 4 2 7,18.01,20
+cifar100,ewc,base,2 3 5 8 1 7 4 0 6 9,17.99,20
+cifar100,ewc,base,2 3 8 5 1 7 4 0 6 9,18.14,20
+cifar100,ewc,base,3 2 5 8 1 7 4 0 6 9,17.84,20
+cifar100,ewc,base,3 2 8 5 1 7 4 0 6 9,18.33,20
+cifar100,sr,base,2 5 1 7 8 4 3 6 0 9,17.61,20
+cifar100,sr,base,2 5 7 1 8 4 3 6 0 9,17.74,20
+cifar100,sr,base,5 2 1 7 8 4 3 6 0 9,17.48,20
+cifar100,sr,base,5 2 7 1 8 4 3 6 0 9,17.67,20
+cifar100,sr,base,1 6 5 7 8 3 9 0 2 4,17.37,20
+cifar100,sr,base,1 6 7 5 8 3 9 0 2 4,17.27,20
+cifar100,sr,base,6 1 5 7 8 3 9 0 2 4,15.72,20
+cifar100,sr,base,6 1 7 5 8 3 9 0 2 4,16.62,20
+cifar100,sr,base,5 9 1 8 3 7 4 2 6 0,15.37,20
+cifar100,sr,base,5 9 8 1 3 7 4 2 6 0,15.73,20
+cifar100,sr,base,9 5 1 8 3 7 4 2 6 0,15.26,20
+cifar100,sr,base,9 5 8 1 3 7 4 2 6 0,16.14,20
+cifar100,sr,base,6 9 0 3 1 8 5 4 2 7,17.72,20
+cifar100,sr,base,6 9 3 0 1 8 5 4 2 7,17.64,20
+cifar100,sr,base,9 6 0 3 1 8 5 4 2 7,17.3,20
+cifar100,sr,base,9 6 3 0 1 8 5 4 2 7,18.16,20
+cifar100,sr,base,2 3 5 8 1 7 4 0 6 9,16.93,20
+cifar100,sr,base,2 3 8 5 1 7 4 0 6 9,17.05,20
+cifar100,sr,base,3 2 5 8 1 7 4 0 6 9,18.21,20
+cifar100,sr,base,3 2 8 5 1 7 4 0 6 9,17.94,20
+cifar100,finetune,HTCL,2 5 1 7 8 4 3 6 0 9,31.4,5
+cifar100,finetune,HTCL,2 5 7 1 8 4 3 6 0 9,31.4,5
+cifar100,finetune,HTCL,5 2 1 7 8 4 3 6 0 9,31.4,5
+cifar100,finetune,HTCL,5 2 7 1 8 4 3 6 0 9,31.4,5
+cifar100,finetune,HTCL,1 6 5 7 8 3 9 0 2 4,29.34,5
+cifar100,finetune,HTCL,1 6 7 5 8 3 9 0 2 4,29.34,5
+cifar100,finetune,HTCL,6 1 5 7 8 3 9 0 2 4,29.34,5
+cifar100,finetune,HTCL,6 1 7 5 8 3 9 0 2 4,29.34,5
+cifar100,finetune,HTCL,5 9 1 8 3 7 4 2 6 0,30.42,5
+cifar100,finetune,HTCL,5 9 8 1 3 7 4 2 6 0,30.42,5
+cifar100,finetune,HTCL,9 5 1 8 3 7 4 2 6 0,30.42,5
+cifar100,finetune,HTCL,9 5 8 1 3 7 4 2 6 0,30.42,5
+cifar100,finetune,HTCL,6 9 0 3 1 8 5 4 2 7,30.29,5
+cifar100,finetune,HTCL,6 9 3 0 1 8 5 4 2 7,30.29,5
+cifar100,finetune,HTCL,9 6 0 3 1 8 5 4 2 7,30.29,5
+cifar100,finetune,HTCL,9 6 3 0 1 8 5 4 2 7,30.29,5
+cifar100,finetune,HTCL,2 3 5 8 1 7 4 0 6 9,31.2,5
+cifar100,finetune,HTCL,2 3 8 5 1 7 4 0 6 9,31.2,5
+cifar100,finetune,HTCL,3 2 5 8 1 7 4 0 6 9,31.2,5
+cifar100,finetune,HTCL,3 2 8 5 1 7 4 0 6 9,31.2,5
+cifar100,er,HTCL,2 5 1 7 8 4 3 6 0 9,30.83,5
+cifar100,er,HTCL,2 5 7 1 8 4 3 6 0 9,30.83,5
+cifar100,er,HTCL,5 2 1 7 8 4 3 6 0 9,30.83,5
+cifar100,er,HTCL,5 2 7 1 8 4 3 6 0 9,30.83,5
+cifar100,er,HTCL,1 6 5 7 8 3 9 0 2 4,32.99,5
+cifar100,er,HTCL,1 6 7 5 8 3 9 0 2 4,32.99,5
+cifar100,er,HTCL,6 1 5 7 8 3 9 0 2 4,32.99,5
+cifar100,er,HTCL,6 1 7 5 8 3 9 0 2 4,32.99,5
+cifar100,er,HTCL,5 9 1 8 3 7 4 2 6 0,31.44,5
+cifar100,er,HTCL,5 9 8 1 3 7 4 2 6 0,31.44,5
+cifar100,er,HTCL,9 5 1 8 3 7 4 2 6 0,31.44,5
+cifar100,er,HTCL,9 5 8 1 3 7 4 2 6 0,31.44,5
+cifar100,er,HTCL,6 9 0 3 1 8 5 4 2 7,32.9,5
+cifar100,er,HTCL,6 9 3 0 1 8 5 4 2 7,32.9,5
+cifar100,er,HTCL,9 6 0 3 1 8 5 4 2 7,32.9,5
+cifar100,er,HTCL,9 6 3 0 1 8 5 4 2 7,32.9,5
+cifar100,er,HTCL,2 3 5 8 1 7 4 0 6 9,31.74,5
+cifar100,er,HTCL,2 3 8 5 1 7 4 0 6 9,31.74,5
+cifar100,er,HTCL,3 2 5 8 1 7 4 0 6 9,31.74,5
+cifar100,er,HTCL,3 2 8 5 1 7 4 0 6 9,31.74,5
+cifar100,der,HTCL,2 5 1 7 8 4 3 6 0 9,28.93,5
+cifar100,der,HTCL,2 5 7 1 8 4 3 6 0 9,28.93,5
+cifar100,der,HTCL,5 2 1 7 8 4 3 6 0 9,28.93,5
+cifar100,der,HTCL,5 2 7 1 8 4 3 6 0 9,28.93,5
+cifar100,der,HTCL,1 6 5 7 8 3 9 0 2 4,27.88,5
+cifar100,der,HTCL,1 6 7 5 8 3 9 0 2 4,27.88,5
+cifar100,der,HTCL,6 1 5 7 8 3 9 0 2 4,27.88,5
+cifar100,der,HTCL,6 1 7 5 8 3 9 0 2 4,27.88,5
+cifar100,der,HTCL,5 9 1 8 3 7 4 2 6 0,29.49,5
+cifar100,der,HTCL,5 9 8 1 3 7 4 2 6 0,29.49,5
+cifar100,der,HTCL,9 5 1 8 3 7 4 2 6 0,29.49,5
+cifar100,der,HTCL,9 5 8 1 3 7 4 2 6 0,29.49,5
+cifar100,der,HTCL,6 9 0 3 1 8 5 4 2 7,25.94,5
+cifar100,der,HTCL,6 9 3 0 1 8 5 4 2 7,25.94,5
+cifar100,der,HTCL,9 6 0 3 1 8 5 4 2 7,25.94,5
+cifar100,der,HTCL,9 6 3 0 1 8 5 4 2 7,25.94,5
+cifar100,der,HTCL,2 3 5 8 1 7 4 0 6 9,26.7,5
+cifar100,der,HTCL,2 3 8 5 1 7 4 0 6 9,26.7,5
+cifar100,der,HTCL,3 2 5 8 1 7 4 0 6 9,26.7,5
+cifar100,der,HTCL,3 2 8 5 1 7 4 0 6 9,26.7,5
+cifar100,ewc,HTCL,2 5 1 7 8 4 3 6 0 9,29.19,5
+cifar100,ewc,HTCL,2 5 7 1 8 4 3 6 0 9,29.19,5
+cifar100,ewc,HTCL,5 2 1 7 8 4 3 6 0 9,29.19,5
+cifar100,ewc,HTCL,5 2 7 1 8 4 3 6 0 9,29.19,5
+cifar100,ewc,HTCL,1 6 5 7 8 3 9 0 2 4,26.35,5
+cifar100,ewc,HTCL,1 6 7 5 8 3 9 0 2 4,26.35,5
+cifar100,ewc,HTCL,6 1 5 7 8 3 9 0 2 4,26.35,5
+cifar100,ewc,HTCL,6 1 7 5 8 3 9 0 2 4,26.35,5
+cifar100,ewc,HTCL,5 9 1 8 3 7 4 2 6 0,28.58,5
+cifar100,ewc,HTCL,5 9 8 1 3 7 4 2 6 0,28.58,5
+cifar100,ewc,HTCL,9 5 1 8 3 7 4 2 6 0,28.58,5
+cifar100,ewc,HTCL,9 5 8 1 3 7 4 2 6 0,28.58,5
+cifar100,ewc,HTCL,6 9 0 3 1 8 5 4 2 7,29.62,5
+cifar100,ewc,HTCL,6 9 3 0 1 8 5 4 2 7,29.62,5
+cifar100,ewc,HTCL,9 6 0 3 1 8 5 4 2 7,29.62,5
+cifar100,ewc,HTCL,9 6 3 0 1 8 5 4 2 7,29.62,5
+cifar100,ewc,HTCL,2 3 5 8 1 7 4 0 6 9,27.15,5
+cifar100,ewc,HTCL,2 3 8 5 1 7 4 0 6 9,27.15,5
+cifar100,ewc,HTCL,3 2 5 8 1 7 4 0 6 9,27.15,5
+cifar100,ewc,HTCL,3 2 8 5 1 7 4 0 6 9,27.15,5
+cifar100,sr,HTCL,2 5 1 7 8 4 3 6 0 9,30.19,5
+cifar100,sr,HTCL,2 5 7 1 8 4 3 6 0 9,30.19,5
+cifar100,sr,HTCL,5 2 1 7 8 4 3 6 0 9,30.19,5
+cifar100,sr,HTCL,5 2 7 1 8 4 3 6 0 9,30.19,5
+cifar100,sr,HTCL,1 6 5 7 8 3 9 0 2 4,27.64,5
+cifar100,sr,HTCL,1 6 7 5 8 3 9 0 2 4,27.64,5
+cifar100,sr,HTCL,6 1 5 7 8 3 9 0 2 4,27.64,5
+cifar100,sr,HTCL,6 1 7 5 8 3 9 0 2 4,27.64,5
+cifar100,sr,HTCL,5 9 1 8 3 7 4 2 6 0,30.04,5
+cifar100,sr,HTCL,5 9 8 1 3 7 4 2 6 0,30.04,5
+cifar100,sr,HTCL,9 5 1 8 3 7 4 2 6 0,30.04,5
+cifar100,sr,HTCL,9 5 8 1 3 7 4 2 6 0,30.04,5
+cifar100,sr,HTCL,6 9 0 3 1 8 5 4 2 7,28.29,5
+cifar100,sr,HTCL,6 9 3 0 1 8 5 4 2 7,28.29,5
+cifar100,sr,HTCL,9 6 0 3 1 8 5 4 2 7,28.29,5
+cifar100,sr,HTCL,9 6 3 0 1 8 5 4 2 7,28.29,5
+cifar100,sr,HTCL,2 3 5 8 1 7 4 0 6 9,29.71,5
+cifar100,sr,HTCL,2 3 8 5 1 7 4 0 6 9,29.71,5
+cifar100,sr,HTCL,3 2 5 8 1 7 4 0 6 9,29.71,5
+cifar100,sr,HTCL,3 2 8 5 1 7 4 0 6 9,29.71,5
