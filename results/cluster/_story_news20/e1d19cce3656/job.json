@@ -1,0 +1,41 @@
+{
+  "experiment": "_story_news20",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "news20",
+    "num_tasks": 10,
+    "classes_per_task": 2,
+    "lr": 0.001,
+    "batch_size": 32,
+    "epochs": 10,
+    "buffer_size": 100,
+    "samples_per_class": null
+  },
+  "method": {
+    "alpha": 0.2,
+    "beta": 1.0,
+    "gamma": 0.2,
+    "name": "ser"
+  },
+  "order": [
+    2,
+    5,
+    7,
+    1,
+    8,
+    4,
+    3,
+    6,
+    0,
+    9
+  ],
+  "order_index": 1,
+  "seed": 0,
+  "job_id": "e1d19cce3656",
+  "dataset_label": "news20",
+  "method_label": "ser"
+}
