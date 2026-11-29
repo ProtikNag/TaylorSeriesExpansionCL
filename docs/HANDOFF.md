@@ -54,9 +54,21 @@ cluster). Read `CLAUDE.md` (project rules), this file, `README.md`, `docs/DESIGN
    `htcl/methods/ewc.py` documents this.
 4. **DER sits below ER on SplitMNIST** (73 vs 80 at 500 samples per class, buffer 50). Check DER's α
    before the main table.
-5. **SER on CIFAR-100 at lr 0.1 diverges deterministically at 5 samples per class.** The engine's
-   non-finite guard fails such jobs loudly. Check whether this also happens at 50 samples per class
-   and at full data.
+5. **SER on CIFAR-100 — resolved (2026-11-29).** The spc=5 divergence was a reduced-data artifact; at
+   full data SER does NOT diverge. But at full data it was degenerate (acc 15.2 < finetune 17.9,
+   forgetting 70, only the last task retained) because of a real bug: SER forwarded current+buffer in
+   ONE joint pass, so BatchNorm normalised the buffer (old-task) samples with current-batch statistics
+   and replay stopped protecting old tasks (the "BN trap"). Fix: `separate_replay_forward` option in
+   `htcl/methods/ser.py` (default off; enabled for CIFAR-100), forwarding the two streams separately
+   like DER — code-verifier PASS, CL-expert NO_VIOLATION. Over 50 orders SER base rises 15.2 -> 24.5
+   (now the best baseline) and SER+HTCL to 36.3.
+   **Per-dataset choice (decided 2026-11-29):** `separate_replay_forward` is enabled ONLY for CIFAR-100,
+   where the BN trap bites hard (class-incremental, conv backbone, buffer is a minority of many old
+   classes). It is left OFF (joint, the default) for SplitMNIST: there the trap does not bite (domain-IL,
+   5 easy tasks) and the separate path actually LOWERS SER (base 84.6 -> 80.2, +HTCL 86.5 -> 80.5, 20
+   orders) because buffer-only BN stats are just noisier. Both paths are legitimate; the paper should
+   note the per-dataset choice (separate forward for BN-contaminated class-IL, joint otherwise). Non-BN
+   datasets (20NG MLP, Cora GCN) are path-invariant, so the toggle is a no-op there.
 6. **Real ImageNet-100 is not prepared.** Only the Tiny-ImageNet proxy has been used
    (`scripts/make_imagenet100_proxy.py`).
 7. **Missing pieces:**

@@ -62,18 +62,22 @@ class SER(Method):
         """One SGD step on Eq. 8, then offer (x, y, pre-step logits) to the reservoir."""
         n = x.shape[0]
         replay = self.tasks_seen > 0 and len(self.buffer) > 0
-        if replay:
+        joint = not bool(self.cfg.get("separate_replay_forward", False))
+        if replay and joint:
             buf_x, buf_y, _, buf_z = self.buffer.sample(n, self.device)
             outputs = self.model(torch.cat([x, buf_x]))
             out_cur, out_buf = outputs[:n], outputs[n:]
+        elif replay:  # separate forwards: BatchNorm uses each stream's own statistics (DER convention)
+            buf_x, buf_y, _, buf_z = self.buffer.sample(n, self.device)
+            out_cur, out_buf = self.model(x), self.model(buf_x)
         else:
             out_cur = self.model(x)
         loss = F.cross_entropy(out_cur, y)
         if replay:
             loss = loss + self.beta * F.cross_entropy(out_buf, buf_y) + self.alpha * F.mse_loss(out_buf, buf_z)
         if self.old_model is not None:
-            with torch.no_grad():  # same (joint) batch as out_cur, so BatchNorm normalises identically
-                old_out = self.old_model(torch.cat([x, buf_x]))[:n] if replay else self.old_model(x)
+            with torch.no_grad():  # current-batch stats match out_cur's, so the forward term is 0 at task start
+                old_out = self.old_model(torch.cat([x, buf_x]))[:n] if (replay and joint) else self.old_model(x)
             loss = loss + self.gamma * F.mse_loss(out_cur, old_out)
         value = self.optimize(loss)
         self.buffer.add(x, y, task_id, logits=out_cur.detach())  # DER convention: logits before the step

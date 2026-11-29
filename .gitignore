@@ -38,3 +38,9 @@ scripts/slurm/_runtests.sbatch
 scripts/slurm/pytest_cpu.sbatch
 scripts/slurm/pytest_gpu.sbatch
 scripts/slurm/setup.sbatch
+configs/_story_*.yaml
+configs/_ser_*.yaml
+configs/_ref_*.yaml
+_storyline_dots.py
+_ser_repro.py
+scripts/slurm/_fill.py
