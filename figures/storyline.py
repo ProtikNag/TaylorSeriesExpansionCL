@@ -1,138 +1,284 @@
-"""Intro Fig. 1 (storyline): the same tasks in a different order give a different final accuracy.
+"""Intro Fig. 1 (storyline): across datasets, HTCL lifts the mean and changes the spread over task orders.
 
-One column per method: one dot per task order (final accuracy), a line from the worst to the best order,
-and the best-to-worst gap Delta in points. All runs share the paper's single training seed and differ
-only in task order. Two outputs:
-  storyline        the methods alone (single column)
-  storyline_htcl   each method alone (family colour) beside its HTCL variant (blue), full width
-For methods without a replay buffer (finetune, EWC, SR) HTCL supplies the same N-sample buffer the
-replay methods hold.
+One panel per dataset. For each method, amber is the baseline and blue the baseline + HTCL. A rounded pill
+spans mean +/- 1 std across task orders with the mean as a line across it; the small translucent dots inside
+it are the individual task orders (tied orders overlap and print darker), and a grey shadow carries the baseline pill into the HTCL pill. Under every panel a strip of
+rounded std columns, drawn like the pills and aligned with them, gives the std itself. All runs share the
+paper's single training seed and differ only in task order.
 
-    python figures/storyline.py [--runs runs/storyline]
+    python figures/storyline.py
 
-Writes report/figures/storyline/storyline{,_htcl}.{png,svg,pdf}, storyline_stats.json, manifest entries.
+Writes report/figures/storyline/storyline.{png,svg,pdf}, storyline_stats.json and a manifest entry.
 """
 from __future__ import annotations
 
-import argparse
+import csv
 import json
 import sys
 from pathlib import Path
 
 import numpy as np
 import plotly.graph_objects as go
+from PIL import ImageFont
+from plotly.subplots import make_subplots
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "report"))
 
-from acviz import (AC, FONT_UI, W_FULL, W_SINGLE_COL, append_manifest_entry, export_figure,  # noqa: E402
-                   hex_to_rgba, install_template)
+from acviz import AC, FONT_UI, W_FULL, append_manifest_entry, export_figure, hex_to_rgba, install_template  # noqa: E402
 
 OUT = REPO / "report" / "figures" / "storyline"
-C_NONE, C_REPLAY, C_REG, C_OURS = AC["text_muted"], AC["amber"], AC["red"], AC["blue"]
-METHODS = [("finetune", "Finetune", C_NONE),
-           ("er", "ER", C_REPLAY), ("der", "DER", C_REPLAY), ("ser", "SER", C_REPLAY),
-           ("ewc", "EWC", C_REG), ("sr", "SR", C_REG)]
-FAMILIES = [("Replay", 1, 3, C_REPLAY), ("Regularization", 4, 5, C_REG)]
-CHANCE = 50.0  # domain scenario, 2 classes per task
-PT = 96 / 72   # CSS px per printed point (figures are drawn at their printed width)
-S_LAB, S_TICK, S_SMALL = 9 * PT, 8 * PT, 7 * PT
+HELVETICA = "/System/Library/Fonts/Helvetica.ttc"  # only to measure legend text; the figure itself names Helvetica
+CSVS = [REPO / "results" / "cluster" / "storyline_dots_splitmnist.csv",
+        REPO / "results" / "cluster" / "storyline_dots_crossdataset.csv",
+        REPO / "results" / "cluster" / "storyline_dots_cifar100_50orders.csv",
+        REPO / "results" / "cluster" / "storyline_dots_news20_50orders.csv"]  # later files replace whole datasets
+C_BASE, C_OURS = AC["amber"], AC["blue"]
+STRIP_BG = "#F1F3F5"                     # std strips sit on a soft grey panel: a separate measurement
+DARK = {C_BASE: AC["sienna"], C_OURS: "#1E3A8A"}  # mean lines: a darker shade of each role colour
+FAMILY = {"finetune": "None", "er": "Replay", "der": "Replay", "ser": "Replay",  # how each baseline protects
+          "ewc": "Regularization", "sr": "Regularization"}                       # earlier tasks
+METHODS = [("finetune", "Finetune"), ("er", "ER"), ("der", "DER"), ("ser", "SER"), ("ewc", "EWC"), ("sr", "SR")]
+X_RANGE = [-0.55, len(METHODS) - 1 + 0.55]  # one unit per method slot; identical in every panel
+HALF = 0.2                               # baseline column at x - HALF, HTCL column at x + HALF
+PILL_PX = 4.6                            # half-width of a pill and of a std column, px (one constant: same width)
+DOT_PX = 3.9                             # diameter of a task-order dot, px
+MEAN_W = 2.0                             # width of the mean line, px; it spans the pill
+SHADOW_MIN_PX = 2.5                      # minimum half-height of the shadow, px (short pills)
+DOT_ALPHA = 0.4                          # order-dot opacity: overlapping (tied) orders build up darker
+STD_TOPS = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20]  # std-axis tops: smallest one above the data
+DATASETS = [("splitmnist", "SplitMNIST", 5), ("cora", "Cora", 3),  # (csv key, label, tasks), reading order
+            ("20ng", "20 Newsgroups", 10), ("cifar100", "CIFAR-100", 10)]
+PT = 96 / 72
+S_LAB, S_TICK, S_SMALL = 10 * PT, 9 * PT, 9 * PT  # matches the 10 pt body text when printed full width
+WIDTH, HEIGHT = W_FULL, 646
+MARGIN = dict(l=56, r=8, t=50, b=30)
+# y domains (paper units) of each dataset's accuracy panel and std strip, top row then bottom row
+DOMAINS = {1: ((0.6864, 0.9532), (0.5693, 0.6535)), 2: ((0.1770, 0.4438), (0.0552, 0.1395))}
+FAMILY_PX = 23                           # family bracket, px below the std strip (under the method names)
 
 
-def load(runs: Path) -> dict[str, dict[int, float]]:
-    """'er' / 'er+htcl' -> {order_index: final ACC} over the finished runs planned in runs/<exp>/jobs.jsonl."""
-    planned = {json.loads(line)["job_id"] for line in (runs / "jobs.jsonl").read_text().splitlines() if line}
-    acc: dict[str, dict[int, float]] = {}
-    for job_dir in runs.iterdir():
-        if job_dir.name not in planned or not (job_dir / "DONE").exists():
-            continue
-        job = json.loads((job_dir / "job.json").read_text())
-        key = job["method"]["name"] + ("+htcl" if job["method"].get("htcl") else "")
-        acc.setdefault(key, {})[job["order_index"]] = json.loads((job_dir / "metrics.json").read_text())["acc"]
-    return acc
+def load() -> dict:
+    """dataset -> method -> {'base', 'htcl'}: accuracies over task orders, plus 'n_unique_<variant>'."""
+    data: dict = {}
+    for path in CSVS:
+        found: dict = {}
+        for r in csv.DictReader(path.open()):
+            cell = found.setdefault(r["dataset"].lower(), {}).setdefault(r["method"], {})
+            v = r["variant"].lower()
+            cell.setdefault(v, []).append(float(r["acc"]))
+            cell[f"n_unique_{v}"] = int(r["n_unique"])
+        data.update(found)  # a newer run of a dataset replaces the older one outright, never mixes with it
+    return {ds: {m: {k: (np.array(v) if isinstance(v, list) else v) for k, v in d.items()} for m, d in ms.items()}
+            for ds, ms in data.items()}
 
 
-def summary(by_order: dict[int, float]) -> dict:
-    """Per-order accuracy, mean, sample std and best-to-worst gap."""
-    values = np.array([by_order[o] for o in sorted(by_order)])
-    return {"acc_by_order": {int(o): float(by_order[o]) for o in sorted(by_order)}, "n_orders": int(len(values)),
-            "mean": float(values.mean()), "sd": float(values.std(ddof=1)) if len(values) > 1 else 0.0,
-            "gap": float(values.max() - values.min())}
+def ribbon(xa: float, xb: float, lo_a: float, hi_a: float, lo_b: float, hi_b: float) -> str:
+    """SVG path of a band whose edges ease (cubic S-curves) from [lo_a, hi_a] at xa to [lo_b, hi_b] at xb.
+
+    The edge on the side the band moves toward turns early and the other turns late, so the band fills the
+    space between the two pills. Two edges easing in step would leave a hairline wherever a short pill
+    jumps far (the visible thickness of a steep band is its vertical thickness times cos of the slope).
+    """
+    d = xb - xa
+    early, late = (xa + 0.05 * d, xa + 0.5 * d), (xa + 0.5 * d, xa + 0.95 * d)  # control-point x of each edge
+    up = (lo_b + hi_b) >= (lo_a + hi_a)
+    (l1, l2), (h1, h2) = (late, early) if up else (early, late)
+    return (f"M {xa},{lo_a} C {l1},{lo_a} {l2},{lo_b} {xb},{lo_b} L {xb},{hi_b} "
+            f"C {h2},{hi_b} {h1},{hi_a} {xa},{hi_a} Z")
 
 
-def column(fig: go.Figure, x: float, r: dict, color: str, bold: bool = False) -> None:
-    """Dots for the orders, a worst-to-best line, and the Delta label above."""
-    values = list(r["acc_by_order"].values())
-    fig.add_trace(go.Scatter(x=[x, x], y=[min(values), max(values)], mode="lines", hoverinfo="skip",
-                             line=dict(color=hex_to_rgba(color, 0.55), width=1.4)))
-    fig.add_trace(go.Scatter(x=[x] * len(values), y=values, mode="markers", hoverinfo="skip",
-                             marker=dict(color=hex_to_rgba(color, 0.85), size=6, line=dict(color=AC["bg"], width=0.8))))
-    text = f"Δ{r['gap']:.0f}"
-    fig.add_annotation(x=x, y=max(values), yshift=9, showarrow=False, text=f"<b>{text}</b>" if bold else text,
-                       font=dict(family=FONT_UI, size=S_TICK, color=color))
+def stats(cell: dict) -> dict:
+    """Mean and sample std (ddof=1) of each condition."""
+    b, o = cell["base"], cell["htcl"]
+    return {"base": {"mean": float(b.mean()), "sd": float(b.std(ddof=1))},
+            "htcl": {"mean": float(o.mean()), "sd": float(o.std(ddof=1))},
+            "mean_gain": float(o.mean() - b.mean()), "n_orders": int(len(b)),
+            "n_unique_htcl": int(cell.get("n_unique_htcl", 0))}
 
 
-def figure(results: dict[str, dict], with_htcl: bool) -> go.Figure:
-    """Methods alone, or each method beside its HTCL variant."""
-    fig = go.Figure()
-    keys = [k for k in results if with_htcl or not k.endswith("+htcl")]
-    values = [v for k in keys for v in results[k]["acc_by_order"].values()]
-    y0, y1 = min(CHANCE - 2, np.floor(min(values) / 5) * 5), np.ceil((max(values) + 4) / 5) * 5
-    fig.add_shape(type="rect", xref="paper", x0=0, x1=1, y0=y0, y1=CHANCE, layer="below",
-                  fillcolor=hex_to_rgba(AC["text_faint"], 0.12), line=dict(width=0))
-    fig.add_annotation(x=1.5, y=CHANCE, xanchor="center", yanchor="top", showarrow=False,  # empty gap ER|DER
-                       text="chance", font=dict(family=FONT_UI, size=S_SMALL, color=AC["text_muted"]))
-    half = 0.2 if with_htcl else 0.0
-    for x, (key, _, color) in enumerate(METHODS):
-        if key in results:
-            column(fig, x - half, results[key], color)
-        if with_htcl and f"{key}+htcl" in results:
-            column(fig, x + half, results[f"{key}+htcl"], C_OURS, bold=True)
-    for name, a, b, color in FAMILIES:
-        fig.add_annotation(x=(a + b) / 2, y=1.0, yref="paper", yanchor="bottom", yshift=2, showarrow=False,
-                           text=f"<b>{name}</b>", font=dict(family=FONT_UI, size=S_LAB, color=color))
-        fig.add_shape(type="line", x0=a - 0.35, x1=b + 0.35, y0=1.0, y1=1.0, yref="paper",
-                      line=dict(color=hex_to_rgba(color, 0.6), width=1))
-    if with_htcl:  # key over the first column: family colour = method alone, blue = with HTCL
-        fig.add_annotation(x=0, y=1.0, yref="paper", yanchor="bottom", yshift=2, showarrow=False,
-                           text=f"alone | <span style='color:{C_OURS}'><b>+HTCL</b></span>",
-                           font=dict(family=FONT_UI, size=S_SMALL, color=AC["text_muted"]))
-    fig.update_xaxes(range=[-0.6, len(METHODS) - 0.4], tickvals=list(range(len(METHODS))),
-                     ticktext=[name for _, name, _ in METHODS], ticks="", showline=True,
-                     tickfont=dict(family=FONT_UI, size=S_TICK, color=AC["text_primary"]))
-    fig.update_yaxes(range=[y0, y1], dtick=10, title=dict(text="Final accuracy (%)", font=dict(family=FONT_UI, size=S_LAB)),
-                     tickfont=dict(family=FONT_UI, size=S_TICK))
-    fig.update_layout(showlegend=False, margin=dict(l=44, r=6, t=22, b=28), plot_bgcolor=AC["bg"])
-    return fig
+def pill(x: float, lo: float, hi: float, hw: float, ry: float) -> str:
+    """SVG path of a narrow vertical pill (rounded ends) from lo to hi; hw, ry: half-width and end radius."""
+    ry = min(ry, (hi - lo) / 2)
+    a, b = x - hw, x + hw
+    return (f"M {a},{lo + ry} L {a},{hi - ry} Q {a},{hi} {x},{hi} Q {b},{hi} {b},{hi - ry} "
+            f"L {b},{lo + ry} Q {b},{lo} {x},{lo} Q {a},{lo} {a},{lo + ry} Z")
+
+
+def column(x: float, h: float, hw: float, ry: float) -> str:
+    """SVG path of a bar from 0 to h with a rounded top, the lower half of a pill."""
+    ry = min(ry, h)
+    a, b = x - hw, x + hw
+    return f"M {a},0 L {a},{h - ry} Q {a},{h} {x},{h} Q {b},{h} {b},{h - ry} L {b},0 Z"
+
+
+def draw_method(fig: go.Figure, r: int, col: int, x: float, cell: dict, s: dict,
+                px: tuple[float, float, float]) -> None:
+    """Accuracy panel: shadow, pills (mean +/- std) with order dots inside and a mean line. Strip: std columns."""
+    px_x, px_y, px_s = px
+    hw, ry = PILL_PX / px_x, PILL_PX / px_y
+    xb, xo = x - HALF, x + HALF
+    (mb, sb), (mo, so) = (s["base"]["mean"], s["base"]["sd"]), (s["htcl"]["mean"], s["htcl"]["sd"])
+    # shadow meets each pill where its rounded end begins, but never thinner than SHADOW_MIN_PX
+    hb = max(sb - min(ry, sb), SHADOW_MIN_PX / px_y)
+    ho = max(so - min(ry, so), SHADOW_MIN_PX / px_y)
+    fig.add_shape(type="path", path=ribbon(xb + hw, xo - hw, mb - hb, mb + hb, mo - ho, mo + ho), row=r, col=col,
+                  fillcolor=hex_to_rgba(AC["text_faint"], 0.32), line=dict(width=0), layer="below")
+    for xc, v, mu, sd, c in ((xb, cell["base"], mb, sb, C_BASE), (xo, cell["htcl"], mo, so, C_OURS)):
+        fig.add_shape(type="path", path=pill(xc, mu - sd, mu + sd, hw, ry), row=r, col=col,
+                      fillcolor=hex_to_rgba(c, 0.30), line=dict(color=c, width=0.9))
+        # order dots inside the pill; translucent, so tied orders (several orders, one accuracy) print darker
+        fig.add_trace(go.Scatter(x=[xc] * len(v), y=v, mode="markers",
+                                 hoverinfo="skip", cliponaxis=False,
+                                 marker=dict(color=hex_to_rgba(c, DOT_ALPHA), size=DOT_PX, line=dict(width=0))),
+                      row=r, col=col)
+        fig.add_shape(type="line", x0=xc - hw, x1=xc + hw, y0=mu, y1=mu, row=r, col=col,
+                      line=dict(color=DARK[c], width=MEAN_W))
+        # std column: same width, tint, outline and end radius as the pill above it
+        fig.add_shape(type="path", path=column(xc, sd, hw, PILL_PX / px_s), row=r + 1, col=col,
+                      fillcolor=hex_to_rgba(c, 0.30), line=dict(color=c, width=0.9))
+
+
+def legend(fig: go.Figure) -> None:
+    """Key above the panels, drawn with the same marks as the plot (no Unicode glyphs, no fallback fonts)."""
+    wp, hp = WIDTH - MARGIN["l"] - MARGIN["r"], HEIGHT - MARGIN["t"] - MARGIN["b"]
+    X, Y = (lambda v: v / wp), (lambda v: v / hp)  # px -> paper units
+    yc = 1 + Y(30)                                    # key centre line, px above the plot area
+    fonts = {False: ImageFont.truetype(HELVETICA, 100, index=0), True: ImageFont.truetype(HELVETICA, 100, index=1)}
+    text_w = lambda t, bold: fonts[bold].getlength(t) * S_SMALL / 100  # noqa: E731  measured advance, px
+
+    def pill_glyph(x0: float, c: str, fill_alpha: float = 0.30) -> None:
+        h, w = 6.0, PILL_PX
+        fig.add_shape(type="path", xref="paper", yref="paper", fillcolor=hex_to_rgba(c, fill_alpha),
+                      line=dict(color=c, width=0.9),
+                      path=pill(X(x0 + w), yc - Y(h), yc + Y(h), X(w), Y(w)))
+        fig.add_shape(type="line", xref="paper", yref="paper", x0=X(x0), x1=X(x0 + 2 * w), y0=yc, y1=yc,
+                      line=dict(color=DARK.get(c, AC["text_primary"]), width=MEAN_W))
+
+    def dots_glyph(x0: float) -> None:
+        for k, c in enumerate((C_BASE, C_OURS)):
+            cx, rd = x0 + 2 + k * 5.5, DOT_PX / 2
+            fig.add_shape(type="circle", xref="paper", yref="paper", fillcolor=hex_to_rgba(c, DOT_ALPHA),
+                          line=dict(width=0), x0=X(cx - rd), x1=X(cx + rd), y0=yc - Y(rd), y1=yc + Y(rd))
+
+    def shadow_glyph(x0: float) -> None:
+        fig.add_shape(type="path", xref="paper", yref="paper", fillcolor=hex_to_rgba(AC["text_faint"], 0.45),
+                      line=dict(width=0), path=ribbon(X(x0), X(x0 + 16), yc - Y(6), yc + Y(1), yc - Y(1), yc + Y(6)))
+
+    items = [(pill_glyph, (C_BASE,), 8, "baseline", False),
+             (pill_glyph, (C_OURS,), 8, "baseline + HTCL", True),
+             (pill_glyph, (AC["text_muted"], 0.15), 8, "mean ± 1 std", False),
+             (lambda x0: dots_glyph(x0), (), 11, "task orders", False),
+             (lambda x0: shadow_glyph(x0), (), 16, "change with HTCL", False)]
+    widths = [g + 4 + text_w(t, bold) for _, _, g, t, bold in items]
+    gap = 22
+    x = (wp - (sum(widths) + gap * (len(items) - 1))) / 2
+    for (draw, args, g, text, bold), w in zip(items, widths):
+        draw(x, *args)
+        fig.add_annotation(x=X(x + g + 4), y=yc, xref="paper", yref="paper", xanchor="left", yanchor="middle",
+                           showarrow=False, text=f"<b>{text}</b>" if bold else text,
+                           font=dict(size=S_SMALL, color=AC["text_primary"] if bold else AC["text_muted"]))
+        x += w + gap
+
+
+def families(fig: go.Figure, dom_x: tuple[float, float], y_strip: float, present: list, plot_h: float) -> None:
+    """Under the method names: a thin bracket over each run of methods from one family, its name beneath."""
+    to_x = lambda v: dom_x[0] + (v - X_RANGE[0]) / (X_RANGE[1] - X_RANGE[0]) * (dom_x[1] - dom_x[0])  # noqa: E731
+    y = y_strip - FAMILY_PX / plot_h
+    tick = 3 / plot_h                                 # bracket ends turn up toward the method names
+    runs: list[list] = []
+    for x, m, _ in present:                           # METHODS is ordered by family, so runs are contiguous
+        if runs and runs[-1][0] == FAMILY[m]:
+            runs[-1][2] = x
+        else:
+            runs.append([FAMILY[m], x, x])
+    for name, first, last in runs:
+        x0, x1 = to_x(first - 0.42), to_x(last + 0.42)
+        fig.add_shape(type="path", xref="paper", yref="paper", line=dict(color=AC["text_faint"], width=0.8),
+                      path=f"M {x0},{y + tick} L {x0},{y} L {x1},{y} L {x1},{y + tick}")
+        fig.add_annotation(x=(x0 + x1) / 2, y=y, xref="paper", yref="paper", xanchor="center", yanchor="top",
+                           yshift=-1, showarrow=False, text=name,
+                           font=dict(size=S_SMALL, color=AC["text_muted"]))
+
+
+def figure(data: dict) -> tuple[go.Figure, dict]:
+    """2 x 2 datasets; each has an accuracy panel on its own axis and a std strip underneath."""
+    fig = make_subplots(rows=4, cols=2, horizontal_spacing=0.085, vertical_spacing=0.02)
+    plot_w = (WIDTH - MARGIN["l"] - MARGIN["r"]) * (1 - 0.085) / 2
+    plot_h = HEIGHT - MARGIN["t"] - MARGIN["b"]
+    summary: dict = {}
+    for i, (key, label, tasks) in enumerate(DATASETS):
+        prow, col = i // 2 + 1, i % 2 + 1
+        r = 2 * prow - 1                      # accuracy row; r + 1 is its std strip
+        (acc_dom, std_dom) = DOMAINS[prow]
+        cells = data[key]
+        # equal spacing everywhere: a panel missing a method centres its columns instead of leaving a hole
+        names = [(m, name) for m, name in METHODS if m in cells]
+        shift = (len(METHODS) - len(names)) / 2
+        present = [(i + shift, m, name) for i, (m, name) in enumerate(names)]
+        summary[key] = {m: stats(cells[m]) for _, m, _ in present}
+        # accuracy range covers every order and every pill end
+        ends = [(st[c]["mean"] - st[c]["sd"], st[c]["mean"] + st[c]["sd"]) for st in summary[key].values()
+                for c in ("base", "htcl")]
+        lo = min([min(cells[m]["base"].min(), cells[m]["htcl"].min()) for _, m, _ in present] + [e[0] for e in ends])
+        hi = max([max(cells[m]["base"].max(), cells[m]["htcl"].max()) for _, m, _ in present] + [e[1] for e in ends])
+        y0, y1 = lo - (hi - lo) * 0.06, hi + (hi - lo) * 0.06
+        smax = max(max(st["base"]["sd"], st["htcl"]["sd"]) for st in summary[key].values())
+        top = next(t for t in STD_TOPS if t >= smax * 1.02)  # every strip fills about the same share
+        px = (plot_w / (X_RANGE[1] - X_RANGE[0]), plot_h * (acc_dom[1] - acc_dom[0]) / (y1 - y0),
+              plot_h * (std_dom[1] - std_dom[0]) / (top * 1.08))
+        for x, m, _ in present:
+            draw_method(fig, r, col, x, cells[m], summary[key][m], px)
+
+        span = y1 - y0
+        fig.update_yaxes(domain=list(acc_dom), range=[y0, y1], dtick=2 if span < 14 else 5 if span < 35 else 10,
+                         showgrid=True, gridcolor=AC["grid"], gridwidth=0.6, zeroline=False, showline=True,
+                         linecolor=AC["axis"], linewidth=0.8, ticks="outside", ticklen=2, tickcolor=AC["axis"],
+                         tickfont=dict(size=S_TICK, color=AC["text_muted"]),
+                         title=dict(text="Final accuracy (%)" if col == 1 else "", font=dict(size=S_LAB), standoff=2),
+                         row=r, col=col)
+        fig.update_yaxes(domain=list(std_dom), range=[0, top * 1.08], tickvals=[0, top / 2, top],
+                         ticktext=["0", "", f"{top:g}"], showgrid=True,
+                         gridcolor=AC["bg"], gridwidth=0.6, zeroline=False, showline=True, linecolor=AC["axis"],
+                         linewidth=0.8, ticks="outside", ticklen=2, tickcolor=AC["axis"],
+                         tickfont=dict(size=S_TICK, color=AC["text_muted"]),
+                         title=dict(text="Std (pp)" if col == 1 else "", font=dict(size=S_LAB), standoff=2),
+                         row=r + 1, col=col)
+        for rr, show in ((r, False), (r + 1, True)):
+            fig.update_xaxes(range=X_RANGE, tickvals=[x for x, _, _ in present],
+                             ticktext=[n for _, _, n in present], showticklabels=show, ticks="", showgrid=False,
+                             zeroline=False, showline=False, tickfont=dict(size=S_TICK, color=AC["text_primary"]),
+                             row=rr, col=col)
+        n = max(s["n_orders"] for s in summary[key].values())
+        dom_x = fig.get_subplot(r, col).xaxis.domain
+        fig.add_shape(type="rect", xref="paper", yref="paper", x0=dom_x[0], x1=dom_x[1], y0=std_dom[0],
+                      y1=std_dom[1], fillcolor=STRIP_BG, line=dict(width=0), layer="below")
+        families(fig, dom_x, std_dom[0], present, plot_h)
+        fig.add_annotation(x=dom_x[0], y=acc_dom[1], xref="paper", yref="paper", xanchor="left", yanchor="bottom",
+                           yshift=3, showarrow=False, font=dict(size=S_LAB, color=AC["text_primary"]),
+                           text=f"<b>{label}</b>  <span style='color:{AC['text_muted']};font-size:{S_SMALL}px'>"
+                                f"{tasks} tasks · {n} task orders</span>")
+    legend(fig)
+    fig.update_layout(showlegend=False, margin=MARGIN, plot_bgcolor=AC["bg"], paper_bgcolor=AC["bg"], bargap=0,
+                      font=dict(family=FONT_UI, size=S_TICK, color=AC["text_primary"]))
+    return fig, summary
 
 
 def main() -> None:
-    """Summarize the runs, draw both versions, export, and register them."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", type=Path, default=REPO / "runs" / "storyline")
-    args = parser.parse_args()
-
-    results = {k: summary(v) for k, v in load(args.runs).items()}
+    """Load, draw, export PNG/SVG/PDF, register."""
     install_template()
-    OUT.mkdir(parents=True, exist_ok=True)
-    details = ("SplitMNIST, 5 tasks x 2 digits, domain-IL (chance 50%), MnistResNet, buffer 50, 500 samples/class, "
-               "5 random task orders, one paper-wide training seed (report/figures/storyline/storyline_stats.json).")
-    versions = [("storyline", False, W_SINGLE_COL, "The same tasks in a different order",
-                 "Final accuracy of each method under 5 orders of the same 5 tasks; Δ is the best-to-worst gap in points.")]
-    if any(k.endswith("+htcl") for k in results):
-        versions.append(("storyline_htcl", True, W_FULL, "Task-order spread without and with HTCL",
-                         "Each method alone and with HTCL under the same 5 task orders; Δ is the best-to-worst gap in points."))
-    for stem, with_htcl, width, title, caption in versions:
-        fig = figure(results, with_htcl)
-        variant = export_figure(fig, OUT / stem, width, 250, label="single" if width == W_SINGLE_COL else "full")
-        fig.write_image(OUT / f"{stem}.pdf", width=width, height=250)
-        append_manifest_entry(REPO / "report" / "manifest.json", id=stem, group="intro", group_title="Introduction",
-                              title=title, caption=caption, details=details, variants=[variant],
-                              dataset="SplitMNIST", model="MnistResNet")
-        print(OUT / f"{stem}.pdf")
-    (OUT / "storyline_stats.json").write_text(json.dumps(results, indent=2) + "\n")
-    for key, r in results.items():
-        print(f"{key:13s} n {r['n_orders']}  mean {r['mean']:5.1f}  sd {r['sd']:4.1f}  gap {r['gap']:5.1f}")
+    fig, summary = figure(load())
+    variant = export_figure(fig, OUT / "storyline", WIDTH, HEIGHT, label="full")
+    fig.write_image(OUT / "storyline.pdf", width=WIDTH, height=HEIGHT)
+    (OUT / "storyline_stats.json").write_text(json.dumps(summary, indent=2) + "\n")
+    append_manifest_entry(
+        REPO / "report" / "manifest.json", id="storyline", group="intro", group_title="Introduction",
+        title="Task order changes the learner; HTCL lifts it",
+        caption="Six learners on four datasets over many task orders, baseline vs baseline + HTCL: mean ± std.",
+        details="One paper-wide training seed; HTCL k=2, L=2. HTCL is identical for orders that differ only by "
+                "swaps inside a window (n_unique_htcl in storyline_stats.json).",
+        variants=[variant], dataset="SplitMNIST, Cora, 20NG, CIFAR-100", model="per dataset")
+    print(OUT / "storyline.png")
 
 
 if __name__ == "__main__":
