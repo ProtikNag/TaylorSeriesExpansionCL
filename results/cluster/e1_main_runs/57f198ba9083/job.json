@@ -1,0 +1,39 @@
+{
+  "experiment": "e1_main",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "cifar100",
+    "num_tasks": 10,
+    "lr": 0.1,
+    "batch_size": 32,
+    "epochs": 10,
+    "buffer_size": 500,
+    "samples_per_class": null
+  },
+  "method": {
+    "lam": 10.0,
+    "fisher_samples": 512,
+    "name": "ewc"
+  },
+  "order": [
+    4,
+    3,
+    8,
+    0,
+    1,
+    6,
+    9,
+    2,
+    7,
+    5
+  ],
+  "order_index": 19,
+  "seed": 0,
+  "job_id": "57f198ba9083",
+  "dataset_label": "cifar100",
+  "method_label": "ewc"
+}

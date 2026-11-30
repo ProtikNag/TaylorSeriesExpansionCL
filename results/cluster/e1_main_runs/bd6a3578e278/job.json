@@ -1,0 +1,41 @@
+{
+  "experiment": "e1_main",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "news20",
+    "num_tasks": 10,
+    "classes_per_task": 2,
+    "lr": 0.01,
+    "batch_size": 32,
+    "epochs": 10,
+    "buffer_size": 100,
+    "samples_per_class": null
+  },
+  "method": {
+    "ssl_steps": 1,
+    "bt_lambda": 0.005,
+    "feature_dropout": 0.2,
+    "name": "dualnet"
+  },
+  "order": [
+    5,
+    9,
+    6,
+    3,
+    4,
+    2,
+    0,
+    1,
+    7,
+    8
+  ],
+  "order_index": 6,
+  "seed": 0,
+  "job_id": "bd6a3578e278",
+  "dataset_label": "news20",
+  "method_label": "dualnet"
+}

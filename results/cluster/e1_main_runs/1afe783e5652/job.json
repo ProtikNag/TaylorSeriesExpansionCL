@@ -1,0 +1,40 @@
+{
+  "experiment": "e1_main",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "cifar100",
+    "num_tasks": 10,
+    "lr": 0.1,
+    "batch_size": 32,
+    "epochs": 10,
+    "buffer_size": 500,
+    "samples_per_class": null
+  },
+  "method": {
+    "ssl_steps": 1,
+    "bt_lambda": 0.005,
+    "feature_dropout": 0.2,
+    "name": "dualnet"
+  },
+  "order": [
+    8,
+    2,
+    6,
+    4,
+    1,
+    0,
+    7,
+    9,
+    3,
+    5
+  ],
+  "order_index": 5,
+  "seed": 0,
+  "job_id": "1afe783e5652",
+  "dataset_label": "cifar100",
+  "method_label": "dualnet"
+}
