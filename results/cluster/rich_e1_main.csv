@@ -1,6 +1,7 @@
 dataset,method,variant,n_orders,acc_mean,acc_std,acc_worst,acc_best,order_delta,forgetting,bwt,fwt,plasticity,final_spread,wall_s,htcl_overhead_x,merges_per_run,step_reject_%,step_partial_%,step_full_%,step_local_%,merge_gain,beats_local_%
-cifar100,der,base,15,20.65,1.05,18.89,22.24,3.35,28.02,3.87,6.91,17.17,69.11,293.7,,,,,,,,
+cifar100,der,base,20,20.6,0.99,18.89,22.24,3.35,27.99,2.84,6.18,18.04,68.8,292.8,,,,,,,,
 cifar100,er,base,20,19.7,1.05,17.97,21.85,3.88,33.95,-0.13,7.33,19.82,70.44,208.2,,,,,,,,
+cifar100,ewc,base,8,16.22,0.71,14.92,17.32,2.4,32.59,-2.55,7.59,18.52,65.42,877.5,,,,,,,,
 cifar100,ser,base,18,24.14,1.0,22.66,26.39,3.73,29.5,2.5,9.48,21.9,67.89,330.0,,,,,,,,
 cora,der,HTCL,12,78.69,2.23,75.72,80.77,5.05,5.68,6.67,31.69,74.24,24.45,37.5,1.13,1.0,0.0,100.0,0.0,0.0,12.66,100.0
 cora,der,base,6,74.48,3.84,70.06,80.44,10.37,8.73,16.31,27.55,63.61,36.12,25.5,,,,,,,,
