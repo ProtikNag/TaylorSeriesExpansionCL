@@ -1,0 +1,34 @@
+{
+  "experiment": "e1_main",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "splitmnist",
+    "lr": 0.01,
+    "batch_size": 64,
+    "epochs": 10,
+    "buffer_size": 50,
+    "samples_per_class": null,
+    "num_tasks": 5
+  },
+  "method": {
+    "lam": 400.0,
+    "fisher_samples": 512,
+    "name": "ewc"
+  },
+  "order": [
+    3,
+    2,
+    1,
+    4,
+    0
+  ],
+  "order_index": 12,
+  "seed": 0,
+  "job_id": "fb22d29b57d2",
+  "dataset_label": "splitmnist",
+  "method_label": "ewc"
+}
