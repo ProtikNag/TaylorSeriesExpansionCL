@@ -44,3 +44,8 @@ configs/_ref_*.yaml
 _storyline_dots.py
 _ser_repro.py
 scripts/slurm/_fill.py
+scripts/slurm/_fill_e1cpu.py
+scripts/slurm/_fill_e1gpu.py
+scripts/slurm/_orchestrator_gpu.sbatch
+scripts/slurm/_fill_e1batch.py
+scripts/slurm/_orchestrator_batch.sbatch

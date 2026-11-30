@@ -34,9 +34,15 @@ class SER(Method):
 
     @classmethod
     def defaults(cls, dataset: str | None) -> dict:
-        """Paper Sec. 4.2 alpha/gamma for the dataset; beta (buffer CE weight) is 1 in Eq. 8."""
+        """Paper Sec. 4.2 alpha/gamma for the dataset; beta (buffer CE weight) is 1 in Eq. 8.
+        CIFAR-100 (class-IL, conv backbone) sets separate_replay_forward: without it the joint
+        BatchNorm forward contaminates the buffer's statistics and SER collapses (docs/HANDOFF.md).
+        Other datasets keep the joint default (SplitMNIST decided joint; TextMLP/GCN are BN-free)."""
         alpha, gamma = PAPER_ALPHA_GAMMA.get(dataset, DEFAULT_ALPHA_GAMMA)
-        return {"alpha": alpha, "beta": 1.0, "gamma": gamma}
+        d = {"alpha": alpha, "beta": 1.0, "gamma": gamma}
+        if dataset == "cifar100":
+            d["separate_replay_forward"] = True
+        return d
 
     def __init__(self, model, cfg: dict, device: torch.device):
         """Reservoir of `buffer_size` samples with logits; alpha/beta/gamma from cfg or paper defaults."""

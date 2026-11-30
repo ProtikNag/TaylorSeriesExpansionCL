@@ -9,8 +9,8 @@ orders: 20
 _hp:
   splitmnist: &splitmnist {name: splitmnist, lr: 0.01, batch_size: 64, epochs: 10, buffer_size: 50, samples_per_class: null}
   cifar100: &cifar100 {name: cifar100, num_tasks: 10, lr: 0.1, batch_size: 32, epochs: 10, buffer_size: 500, samples_per_class: null}
-  news20: &news20 {name: news20, lr: 0.01, batch_size: 32, epochs: 10, buffer_size: 100, samples_per_class: null}
-  cora: &cora {name: cora, lr: 0.01, batch_size: full, epochs: 10, buffer_size: 50, samples_per_class: null}
+  news20: &news20 {name: news20, num_tasks: 10, classes_per_task: 2, lr: 0.01, batch_size: 32, epochs: 10, buffer_size: 100, samples_per_class: null}
+  cora: &cora {name: cora, lr: 0.01, batch_size: full, epochs: 100, buffer_size: 50, samples_per_class: null}
   imagenet100: &imagenet100 {name: imagenet100, imagenet_root: data/imagenet100, lr: 0.001, batch_size: 32, epochs: 5, buffer_size: 500, samples_per_class: null}
 # HTCL defaults (htcl/hierarchy.py DEFAULTS): group schedule, the algorithm -- a group of k = 2 tasks
 # per step, within-group order search + step-size merge (docs/ALGORITHM.md); lam = 1/lr, resolved at planning so
@@ -18,6 +18,6 @@ _hp:
 # ~0.25) and the step is ~ Delta d - g/lam: lam = 1/lr makes that one SGD step from the local model.
 # lam = 1 collapsed to chance in probes (SplitMNIST, lr 0.01: lam 1 -> 50%, lam 100 -> 74.6%).
 _htcl: &htcl {k: 2}
-datasets: [*splitmnist]
+datasets: [*news20]
 methods:
   - {name: ser, htcl: {levels: 2}, sweep: {htcl.k: [1, 2, 3, 4, 5]}}
