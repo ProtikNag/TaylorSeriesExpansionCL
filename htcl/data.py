@@ -12,6 +12,7 @@ targets, plain test view, test targets), and `build_data` turns it into tasks:
 from __future__ import annotations
 
 import copy
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -130,10 +131,17 @@ def make_loader(dataset: Dataset, batch_size: int | str, shuffle: bool) -> DataL
     A shuffled loader that holds more than one batch drops the incomplete trailing batch: a batch of
     2-4 samples blows up BatchNorm at 1x1 spatial size (SplitMNIST ResNet), and reshuffling each epoch
     still visits every sample. A dataset of at most one batch is kept whole.
+
+    Dataloading is single-process by default (num_workers=0: MPS-friendly, and the tensor datasets are
+    already in memory). HTCL_WORKERS>0 enables worker processes for the file-backed ImageNet loader,
+    whose synchronous JPEG decode otherwise starves the GPU (~86 img/s on an A100); it is set only for
+    those cells, so every other dataset keeps the main-process loader unchanged.
     """
     size = max(1, len(dataset) if batch_size in ("full", None) else int(batch_size))
     drop_last = shuffle and len(dataset) > size
-    return DataLoader(dataset, batch_size=size, shuffle=shuffle, num_workers=0, drop_last=drop_last)
+    workers = int(os.environ.get("HTCL_WORKERS", "0"))
+    extra = {"pin_memory": True, "persistent_workers": True} if workers > 0 else {}
+    return DataLoader(dataset, batch_size=size, shuffle=shuffle, num_workers=workers, drop_last=drop_last, **extra)
 
 
 def _per_class_subsample(targets: np.ndarray, cap: int | None, rng: np.random.RandomState) -> np.ndarray:

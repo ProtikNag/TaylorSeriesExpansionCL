@@ -49,3 +49,7 @@ scripts/slurm/_fill_e1gpu.py
 scripts/slurm/_orchestrator_gpu.sbatch
 scripts/slurm/_fill_e1batch.py
 scripts/slurm/_orchestrator_batch.sbatch
+_dualnet_probe.py
+scripts/slurm/_*.py
+scripts/slurm/_*.sbatch
+configs/_ng_*.yaml

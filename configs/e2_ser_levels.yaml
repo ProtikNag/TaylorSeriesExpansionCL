@@ -19,5 +19,5 @@ _hp:
 _htcl: &htcl {k: 2}
 datasets: [*news20]
 methods:
-  - {name: ser}
-  - {name: ser, htcl: *htcl, sweep: {htcl.levels: [2, 3, 4, 5]}}
+  - {sweep: {name: [er, ser, der, ewc, sr]}}
+  - {htcl: *htcl, sweep: {name: [er, ser, der, ewc, sr], htcl.levels: [2, 3, 4, 5]}}
