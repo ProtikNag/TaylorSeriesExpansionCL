@@ -1,0 +1,41 @@
+{
+  "experiment": "e7_buffer",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "cifar100",
+    "num_tasks": 10,
+    "lr": 0.1,
+    "batch_size": 32,
+    "epochs": 10,
+    "buffer_size": 200,
+    "samples_per_class": null
+  },
+  "method": {
+    "alpha": 0.5,
+    "beta": 1.0,
+    "gamma": 0.5,
+    "separate_replay_forward": true,
+    "name": "ser"
+  },
+  "order": [
+    3,
+    9,
+    2,
+    6,
+    8,
+    7,
+    4,
+    0,
+    1,
+    5
+  ],
+  "order_index": 15,
+  "seed": 0,
+  "job_id": "abb2d98d2d55",
+  "dataset_label": "cifar100|buffer_size=200",
+  "method_label": "ser"
+}

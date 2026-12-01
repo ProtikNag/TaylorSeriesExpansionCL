@@ -1,0 +1,39 @@
+{
+  "experiment": "e7_buffer",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "cifar100",
+    "num_tasks": 10,
+    "lr": 0.1,
+    "batch_size": 32,
+    "epochs": 10,
+    "buffer_size": 200,
+    "samples_per_class": null
+  },
+  "method": {
+    "alpha": 0.5,
+    "beta": 0.0,
+    "name": "der"
+  },
+  "order": [
+    2,
+    3,
+    4,
+    5,
+    7,
+    6,
+    9,
+    1,
+    8,
+    0
+  ],
+  "order_index": 14,
+  "seed": 0,
+  "job_id": "8c3ccf32e700",
+  "dataset_label": "cifar100|buffer_size=200",
+  "method_label": "der"
+}
