@@ -117,6 +117,16 @@ class DualNet(Method):
 
     DEFAULTS = {"ssl_steps": 1, "bt_lambda": 5e-3, "feature_dropout": 0.2}
 
+    @classmethod
+    def defaults(cls, dataset: str | None) -> dict:
+        """CIFAR-100 clips the gradient: DualNet's two SGD updates per batch (Barlow-Twins SSL +
+        supervised) blow the weights up at lr 0.1 (|w| -> 500+, non-finite by ~step 5); a norm-1 clip
+        keeps |w| ~ 1 and trains. Other datasets are stable at their lr, so no clip (job ids unchanged)."""
+        d = dict(cls.DEFAULTS)
+        if dataset == "cifar100":
+            d["grad_clip"] = 1.0
+        return d
+
     def __init__(self, model: nn.Module, cfg: dict, device: torch.device):
         """Wrap the dataset model as the slow learner and create the memory."""
         super().__init__(DualNetModel(model), cfg, device)

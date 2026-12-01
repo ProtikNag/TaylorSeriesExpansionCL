@@ -73,6 +73,9 @@ class Method:
             loss = loss + fedprox_penalty(self.model, anchor, mu)
         self.optimizer.zero_grad(set_to_none=True)
         loss.backward()
+        clip = self.cfg.get("grad_clip")
+        if clip is not None:
+            torch.nn.utils.clip_grad_norm_(self.model.parameters(), float(clip))
         self.optimizer.step()
         return float(loss.detach())
 
