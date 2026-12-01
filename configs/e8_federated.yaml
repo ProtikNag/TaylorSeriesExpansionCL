@@ -22,4 +22,4 @@ _hp:
 _htcl: &htcl {k: 2}
 datasets: [*splitmnist]
 methods:
-  - {htcl: {k: 2, levels: 2, fedprox_mu: 0.01}, sweep: {name: [ser, der], htcl.aggregator: [taylor, fedavg, fedprox]}}
+  - {htcl: {k: 2, levels: 2, fedprox_mu: 0.01}, sweep: {name: [er, ser, der, ewc, sr, icarl, dualnet], htcl.aggregator: [taylor, fedavg, fedprox]}}

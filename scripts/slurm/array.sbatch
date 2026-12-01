@@ -30,7 +30,10 @@ cd "$REPO"
 CONFIG=${1:?usage: sbatch array.sbatch CONFIG [overrides...]}; shift || true
 PY="$REPO/.venv/bin/python"
 export HTCL_DEVICE=${HTCL_DEVICE:-cpu}
-export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
+# Cap every thread pool to the allocated cores: torch/MKL/OpenBLAS otherwise each grab all cores and
+# oversubscribe shared CPU nodes (load 2x cores, everything stalls). All read at import, before any work.
+_NT=${SLURM_CPUS_PER_TASK:-4}
+export OMP_NUM_THREADS=$_NT MKL_NUM_THREADS=$_NT OPENBLAS_NUM_THREADS=$_NT NUMEXPR_NUM_THREADS=$_NT VECLIB_MAXIMUM_THREADS=$_NT
 IDX=${SLURM_ARRAY_TASK_ID:?this script must be run as a Slurm array job}
 echo "host=$(hostname) array=${SLURM_ARRAY_JOB_ID:-NA} task=$IDX config=$CONFIG device=$HTCL_DEVICE overrides=$* commit=$(git rev-parse --short HEAD 2>/dev/null || echo NA)"
 "$PY" -c "import torch; print('torch', torch.__version__, 'cuda_avail', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '-')" || true
