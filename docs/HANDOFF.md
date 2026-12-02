@@ -69,9 +69,7 @@ cluster). Read `CLAUDE.md` (project rules), this file, `README.md`, `docs/DESIGN
    orders) because buffer-only BN stats are just noisier. Both paths are legitimate; the paper should
    note the per-dataset choice (separate forward for BN-contaminated class-IL, joint otherwise). Non-BN
    datasets (20NG MLP, Cora GCN) are path-invariant, so the toggle is a no-op there.
-6. **Real ImageNet-100 is not prepared.** Only the Tiny-ImageNet proxy has been used
-   (`scripts/make_imagenet100_proxy.py`).
-7. **Missing pieces:**
+6. **Missing pieces:**
    - Slurm and cloud launchers (`scripts/`)
    - per-figure scripts other than the storyline
    - the dashboard (`report/build_dashboard.py` on `report/manifest.json`)
@@ -82,7 +80,6 @@ cluster). Read `CLAUDE.md` (project rules), this file, `README.md`, `docs/DESIGN
 |---|---|
 | Laptop | Figures and the dashboard, drawn from the numbers the cluster pushes; paper text; review. No training runs (the laptop freezes). |
 | Cluster (Slurm, CUDA) | **All training runs.** First the storyline (`configs/storyline.yaml`, all 60 jobs), then the P4 validation run (every main experiment at 50 samples per class). **No figures or other visualizations on the cluster**: the terminal there cannot show them. Push numbers only (below). |
-| Rented GPU (later) | ImageNet-100 (E9) at full data. |
 
 ### 1. Storyline on the cluster (first)
 
@@ -94,7 +91,7 @@ Push the numbers as soon as these 60 jobs finish, before starting P4: the laptop
 
 Overrides:
 - Small datasets (SplitMNIST, 20NG, Cora): `--samples-per-class 50` (20 orders).
-- CIFAR-100 and the ImageNet proxy: `--samples-per-class 50 --orders 3`.
+- CIFAR-100: `--samples-per-class 50 --orders 3`.
 
 | Config | Datasets in scope | Notes |
 |---|---|---|
@@ -105,7 +102,6 @@ Overrides:
 | `e7_buffer` | SplitMNIST, CIFAR-100 | CIFAR at 3 orders |
 | `e8_federated` | SplitMNIST | |
 | `r1_ablation`, `r2_compute_matched`, `r3_sensitivity` | SplitMNIST, CIFAR-100 | CIFAR at 3 orders |
-| `e9_imagenet` (proxy copy) | Tiny-ImageNet proxy | Optional; build the proxy on a login node first |
 
 Every job is independent and resumable. A Slurm array task can run one job (`--job N`) or one slice
 (`--all --filter method=X --filter dataset=Y`). `python -m htcl.run status CONFIG [overrides]` shows

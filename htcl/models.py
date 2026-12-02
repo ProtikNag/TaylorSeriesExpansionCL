@@ -123,22 +123,7 @@ class GCN(_Headed):
         return h[idx]
 
 
-class ViTSmall(_Headed):
-    """timm ViT-S/16 (pretrained) -> Linear(384->C)."""
-
-    def __init__(self, num_outputs: int, pretrained: bool = True):
-        """Load the backbone (weights from the HF hub cache) and add a C-way head."""
-        super().__init__()
-        import timm
-        self.backbone = timm.create_model("vit_small_patch16_224", pretrained=pretrained, num_classes=0)
-        self.head = nn.Linear(self.backbone.num_features, num_outputs)
-
-    def features(self, x: torch.Tensor) -> torch.Tensor:
-        """384-d CLS features."""
-        return self.backbone(x)
-
-
-def build_model(data: CLData, pretrained: bool = True) -> _Headed:
+def build_model(data: CLData) -> _Headed:
     """Model for a dataset, with a head of `data.num_outputs` units."""
     n = data.num_outputs
     if data.name == "splitmnist":
@@ -151,6 +136,4 @@ def build_model(data: CLData, pretrained: bool = True) -> _Headed:
         return TextMLP(data.input_dim, n)
     if data.name == "cora":
         return GCN(data.graph, n)
-    if data.name == "imagenet100":
-        return ViTSmall(n, pretrained)
     raise ValueError(f"no model for {data.name}")
