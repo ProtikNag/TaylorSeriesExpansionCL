@@ -20,7 +20,161 @@
       ],
       "animation": null,
       "metrics": [],
-      "created": "2026-11-29T20:40:21"
+      "created": "2026-12-01T03:02:52"
+    },
+    {
+      "id": "paired_orders",
+      "group": "e1",
+      "group_title": "Main results (E1)",
+      "title": "Every task order, with and without HTCL",
+      "caption": "Final accuracy on each task order: baseline (x) vs the same method with HTCL on the same order (y).",
+      "details": "One dot per (base method, task order); 7 methods; 20 orders on SplitMNIST, CIFAR-100 and 20NG, 6 on Cora. Top right of each panel: orders on which HTCL is higher. One training seed.",
+      "seed": null,
+      "dataset": "SplitMNIST, CIFAR-100, 20 Newsgroups, Cora",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/paired_orders/paired_orders.png",
+          "svg": "figures/paired_orders/paired_orders.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-01T03:02:23"
+    },
+    {
+      "id": "position",
+      "group": "e1",
+      "group_title": "Main results (E1)",
+      "title": "Where a task lands in the order decides how much of it survives",
+      "caption": "Top: final accuracy of a task by arrival position (mean over 7 methods). Bottom: std of one task's accuracy across orders.",
+      "details": "Top band: +-1 std over methods. Bottom: bar = mean over the 7 methods of the per-task std across orders (averaged over tasks); dots = single methods; label = relative drop with HTCL.",
+      "seed": null,
+      "dataset": "SplitMNIST, CIFAR-100, 20 Newsgroups, Cora",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/position/position.png",
+          "svg": "figures/position/position.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-01T03:20:56"
+    },
+    {
+      "id": "merge_rules",
+      "group": "merge",
+      "group_title": "Merge rules (E5, E8)",
+      "title": "Merge rules: final accuracy and forgetting",
+      "caption": "SplitMNIST: each merge rule inside the same group schedule. Dots: every (base method, task order) run; mark: mean.",
+      "details": "ER, SER, DER, EWC and SR x 20 task orders per rule; only the merge differs (k=2, L=2, order search). Per-method numbers: report/tables/merge_rules.tex. One training seed.",
+      "seed": null,
+      "dataset": "SplitMNIST",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/merge_rules/merge_rules.png",
+          "svg": "figures/merge_rules/merge_rules.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-01T19:00:09"
+    },
+    {
+      "id": "landscape",
+      "group": "landscape",
+      "group_title": "Loss landscape (E4b)",
+      "title": "One merge on the loss surface",
+      "caption": "Validation loss on the plane through the old consolidated model, the local model and the Taylor step, for earlier tasks, the current group and all seen tasks.",
+      "details": "Run f0cfe7a4ec44_m0 (splitmnist, er|htcl.k=2|htcl.levels=2). Every marked point lies exactly in the plane; dashed line: the step-size candidates.",
+      "seed": null,
+      "dataset": "splitmnist",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/landscape/landscape.png",
+          "svg": "figures/landscape/landscape.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-01T04:39:45"
+    },
+    {
+      "id": "buffer",
+      "group": "e7",
+      "group_title": "Replay-buffer size (E7)",
+      "title": "Final accuracy vs replay-buffer size",
+      "caption": "Final accuracy vs buffer size, baseline vs + HTCL. Top right: HTCL minus baseline at the smallest / largest finished buffer.",
+      "details": "E7, one training seed. Band: +-1 std over 20 task orders (SplitMNIST HTCL: 20 orders, 15 distinct runs, since within-group swaps give identical runs). Top right: HTCL - baseline at the smallest / largest finished buffer. Hollow: unfinished cell (order count shown), left out of that number.",
+      "seed": null,
+      "dataset": "SplitMNIST, CIFAR-100",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/buffer/buffer.png",
+          "svg": "figures/buffer/buffer.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-01T14:05:57"
+    },
+    {
+      "id": "buffer_forgetting",
+      "group": "e7",
+      "group_title": "Replay-buffer size (E7)",
+      "title": "Forgetting vs replay-buffer size",
+      "caption": "Forgetting vs buffer size, baseline vs + HTCL. Top right: HTCL minus baseline at the smallest / largest finished buffer.",
+      "details": "E7, one training seed. Band: +-1 std over 20 task orders (SplitMNIST HTCL: 20 orders, 15 distinct runs, since within-group swaps give identical runs). Top right: HTCL - baseline at the smallest / largest finished buffer. Hollow: unfinished cell (order count shown), left out of that number.",
+      "seed": null,
+      "dataset": "SplitMNIST, CIFAR-100",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/buffer_forgetting/buffer_forgetting.png",
+          "svg": "figures/buffer_forgetting/buffer_forgetting.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-01T14:05:57"
+    },
+    {
+      "id": "knee",
+      "group": "e6",
+      "group_title": "Group size (E6)",
+      "title": "Group size: accuracy against compute",
+      "caption": "20NG: final accuracy (top) and wall-clock time relative to the baseline (bottom) for k = 1..4 (L = 2).",
+      "details": "E6, ER/SER/DER, 20 task orders each, one training seed. Time relative to the same learner alone, measured on the same hardware. rho in the data file: accuracy gain per decade of compute.",
+      "seed": null,
+      "dataset": "20 Newsgroups",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/knee/knee.png",
+          "svg": "figures/knee/knee.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-01T19:42:58"
     }
   ]
 }

@@ -1,0 +1,62 @@
+{
+ "provenance": {
+  "source": "results/cluster/*_runs (cluster/results ad7bce63)",
+  "note": "single training seed; spread is over task orders"
+ },
+ "run": "f0cfe7a4ec44_m0",
+ "group": [
+  3,
+  4
+ ],
+ "earlier": [
+  0,
+  1
+ ],
+ "chosen": 0.25,
+ "points": {
+  "old": {
+   "val_acc_mean": 72.11071202197338,
+   "off_plane": 0.0
+  },
+  "local": {
+   "val_acc_mean": 79.67462497358969,
+   "off_plane": 2.7031562694901368e-06
+  },
+  "step": {
+   "val_acc_mean": 73.08261145151067,
+   "off_plane": 2.742073775152676e-06
+  },
+  "fedavg": {
+   "val_acc_mean": 91.14726389182337,
+   "off_plane": 2.7884213977813488e-06
+  },
+  "firstorder": {
+   "val_acc_mean": 72.11071202197338,
+   "off_plane": 0.19889849424362183
+  },
+  "alpha=0": {
+   "val_acc_mean": 72.11071202197338,
+   "off_plane": 0.0
+  },
+  "alpha=0.25": {
+   "val_acc_mean": 88.88654130572576,
+   "off_plane": 2.691079544092645e-06
+  },
+  "alpha=0.5": {
+   "val_acc_mean": 87.53433340376083,
+   "off_plane": 3.254366447436041e-06
+  },
+  "alpha=0.75": {
+   "val_acc_mean": 80.62539615465877,
+   "off_plane": 3.290453150839312e-06
+  },
+  "alpha=1": {
+   "val_acc_mean": 73.08261145151067,
+   "off_plane": 2.742073775152676e-06
+  },
+  "chosen": {
+   "val_acc_mean": 88.88654130572576,
+   "off_plane": 2.691079544092645e-06
+  }
+ }
+}

@@ -114,6 +114,29 @@ done / partial / pending, and rerunning a command resumes partial jobs.
 **Compute nodes may lack internet.** Download MNIST, CIFAR-100, 20NG (scikit-learn cache) and Cora on a
 login node first. One `plan` plus a 1-job run per dataset does it.
 
+### 3. E4b loss landscape (one HTCL merge, TMLR Fig. 14 style)
+
+Four E1 merges where the merged model beats both the old consolidated model and the local model on
+seen-task validation (picked on the laptop from the E1 merge logs). Each job re-runs its E1 job from the
+run dir's `job.json` up to the merge, then evaluates a 41 x 41 grid (BN re-estimated per point). GPU.
+
+```bash
+for spec in d3f42ebe3193:0 f0cfe7a4ec44:0 79889530e670:0 618e01d91146:0; do
+  python -m experiments.landscape_boundary --run-dir runs/e1_main/${spec%:*} --merge ${spec#*:} --grid 41
+done
+```
+
+| Job id | Dataset, method | Order index | E1 log: old / local / merged (val %) |
+|---|---|---|---|
+| d3f42ebe3193 | SplitMNIST, DER | 8 | 65.9 / 72.4 / 93.6 |
+| f0cfe7a4ec44 | SplitMNIST, ER | 6 | 67.4 / 73.6 / 89.5 |
+| 79889530e670 | CIFAR-100, ER | 4 | 30.6 / 33.4 / 45.0 |
+| 618e01d91146 | 20NG, DER | 3 | 66.1 / 62.6 / 78.7 |
+
+Check `merge_scores_rerun` in each `landscape.json` against the logged numbers above (a reproduction
+check). Push `runs/e4_boundary/` as `results/cluster/e4_boundary/` with the rsync below plus
+`--include='*.npz'` (loss grids, about 100 KB each; no weights).
+
 ### Reporting back (numbers only, no figures)
 
 - Run `python -m htcl.aggregate CONFIG [same overrides]` for each experiment.

@@ -1,0 +1,61 @@
+\section{Task Order in Practice}
+\label{app: task-order-impact}
+
+The experiments of Section~\ref{sec:results} measure order sensitivity for the base learners that \htcl wraps. This appendix collects the earlier evidence that motivated the work, from a preliminary study with a separate code base. It covers a different set of learners, \EWC, experience replay (\ER), \BCL~\cite{raghavan2021formalizing} and \MER~\cite{riemer2018learning}, on image, text, graph and synthetic sine-regression sequences of 5, 7, 10 and 10 tasks, with 50 random task orders per learner and domain. We report these results as illustrations of the phenomenon rather than as a controlled comparison. Their purpose is to show that order sensitivity appears across learners and data modalities, not only in one method or benchmark.
+
+\subsection{\texorpdfstring{An Illustrative Example: MNIST with \BCL}{An Illustrative Example: MNIST with BCL}}
+
+\textbf{Setup.} A \BCL learner learns five tasks, each a subset of the MNIST digits, in two orders that differ only in their first two tasks, $\langle 5, 1, 2, 3, 4 \rangle$ (A) and $\langle 1, 5, 2, 3, 4 \rangle$ (B). After each task we evaluate the model on all five tasks, including those it has not seen yet. Table~\ref{tab:mnist_results} lists the resulting accuracy matrices of one run per order. Entries for tasks not yet learned reflect an untrained output and can fall below chance, so we read only the entries of tasks already learned.
+
+\begin{table}[htbp]
+\centering
+\caption{Accuracy (\%) of \BCL on five MNIST tasks after each task of two orders that differ only in their first two tasks. Each row is the model after learning the task in the second column, and the last row of each order is the final model. One run per order; entries for tasks not yet learned are not meaningful.}
+\label{tab:mnist_results}
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{c c ccccc c}
+\toprule
+\textbf{Order} & \colhead{Learned} & \colhead{Task 1} & \colhead{Task 2} & \colhead{Task 3} & \colhead{Task 4} & \colhead{Task 5} & \colhead{Avg.} \\
+\midrule
+\multirow{5}{*}{A} & 5 & 36.0 & 53.0 & 17.0 & 74.0 & 92.0 & 54.4 \\
+ & 1 & 100.0 & 53.0 & 17.0 & 79.0 & 87.0 & 67.2 \\
+ & 2 & 99.0 & 96.0 & 49.0 & 94.0 & 96.0 & 86.8 \\
+ & 3 & 96.0 & 90.0 & 93.0 & 87.0 & 89.0 & 91.0 \\
+ & 4 & \textbf{97.0} & \textbf{92.0} & \textbf{88.0} & \textbf{98.0} & \textbf{95.0} & \textbf{94.0} \\
+\midrule
+\multirow{5}{*}{B} & 1 & 99.0 & 43.0 & 41.0 & 67.0 & 51.0 & 60.2 \\
+ & 5 & 98.0 & 53.0 & 11.0 & 75.0 & 94.0 & 66.2 \\
+ & 2 & 98.0 & 97.0 & 51.0 & 74.0 & 93.0 & 85.8 \\
+ & 3 & 96.0 & 95.0 & 94.0 & 63.0 & 45.0 & 78.6 \\
+ & 4 & \textbf{92.0} & \textbf{90.0} & \textbf{86.0} & \textbf{99.0} & \textbf{91.0} & \textbf{91.6} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{What changes with the order.} Learning a task raises its own accuracy at once, and the earlier tasks then stay where they were, improve through positive transfer, or degrade through interference. The two orders share their last three tasks, yet they end at different places. Order A finishes at $94.0\%$ and order B at $91.6\%$, and four of the five tasks end lower under B, by two to five points. The difference also shows on the way. After its fourth task, order B has lost half of the accuracy on task 5 that it held a step earlier (from $93\%$ to $45\%$), while order A loses only seven points on the same task. Swapping two tasks at the start of a sequence is enough to change both what the model retains along the way and where it ends.
+
+\subsection{Forgetting across Domains and Sequence Lengths}
+\label{app:impact-example}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/appendix/order_forgetting.pdf}
+    \caption{Average forgetting of four continual learners on image, text, graph and sine-regression sequences of 5, 7, 10 and 10 tasks. Each sequence length is a different domain, and forgetting on sine regression is measured on its own scale.}
+    \label{fig:forgetting_vs_tasks}
+\end{figure}
+
+\textbf{Forgetting and sequence length.} Fig.~\ref{fig:forgetting_vs_tasks} reports the average forgetting of the four learners on the four domains. Forgetting stays between $0.05$ and $0.07$ on the five-task image sequence, reaches about $0.10$ on the seven-task text sequence and exceeds $0.20$ on both ten-task sequences, for every learner. Because each length comes with a different domain, the figure cannot separate the effect of length from that of the data. It is consistent with the intuition that longer sequences leave more room for interference, since each added task is one more chance to disrupt what came before, and it shows that the problem is present in every domain we tried. This motivates measuring order sensitivity over many sequences rather than one.
+
+\subsection{Order Sensitivity across Domains}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/appendix/order_boxes.pdf}
+    \caption{Final accuracy of every task over 50 random task orders, for four continual learners (rows) on image, text and graph classification and on sine regression, where lower MSE is better (columns). Each box spans the interquartile range of one task across orders, the line marks the median, and the whiskers are drawn as in the original study. Within a panel the tasks are the same and only their order changes.}
+    \label{fig:results}
+\end{figure*}
+
+\textbf{Setup.} For each learner and domain we draw 50 random orders of the same tasks, train once on each, and record the final accuracy of every task, or its mean squared error on sine regression. Fig.~\ref{fig:results} shows one box per task.
+
+\textbf{Spread across orders.} Every panel shows that the final performance of a task depends on the order in which the tasks arrived. On the classification domains, the interquartile range of a single task, averaged over the tasks of a panel, runs from 2 points for \MER on text to 22 points for \MER on images. The full range of a single task across orders exceeds 40 points for every learner on images and for \ER on text and graphs as well. Every learner is sensitive on at least one domain. \EWC is tight on text and graphs but spreads widely on images, \BCL is the most stable on sine regression, and \ER spreads on every classification domain. The size of the effect depends on both the learner and the data, but its presence does not. A method evaluated on a single order reports one draw from these distributions, which is why Section~\ref{sec:results} trains every method on the same set of orders and reports the spread as a result.

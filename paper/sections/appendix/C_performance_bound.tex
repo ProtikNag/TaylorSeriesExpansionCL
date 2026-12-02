@@ -1,0 +1,61 @@
+\section{Performance Bound and the Group-Size Trade-off}
+\label{app:performance-bounds}
+
+This appendix states the guarantee behind the order search and models how its benefit grows with the group size $\gsize$ against its factorial cost.
+
+\begin{theorem}[Performance bound]
+\label{prop:group_vs_random}
+Let the $\ntasks$ tasks of a sequence be partitioned into $\ngroups$ disjoint groups $\G_1, \ldots, \G_\ngroups$ of size $\gsize$, with $\ntasks \approx \ngroups \gsize$. For each group $\G_j$, let $\gpermset_j$ be the set of its $\gsize!$ orders, and let
+$\Acc_j^{(\gperm)} = \frac{1}{\gsize} \sum_{\tsk \in \G_j} \Eval_{\tsk}\bigl(\w^{(j,\gperm)}\bigr)$
+be the average accuracy on the tasks of $\G_j$ of the model $\w^{(j,\gperm)}$ trained on them in the order $\gperm$. Let $\AccH(\G_j)$ be the same quantity for the order that \htcl selects. If each $\gperm_j$ is drawn uniformly at random from $\gpermset_j$, then
+\[
+\sum_{j=1}^{\ngroups} \AccH(\G_j) \geq \E_{\gperm_1, \ldots, \gperm_\ngroups}\!\left[\sum_{j=1}^{\ngroups} \Acc_j^{(\gperm_j)}\right].
+\]
+\end{theorem}
+
+\begin{proof}
+\htcl selects the order with the highest accuracy on the group, so for every group and every order $\gperm_j \in \gpermset_j$,
+\[
+\AccH(\G_j) = \max_{\gperm \in \gpermset_j} \Acc_j^{(\gperm)} \geq \Acc_j^{(\gperm_j)}.
+\]
+Summing over the $\ngroups$ groups gives $\sum_j \AccH(\G_j) \geq \sum_j \Acc_j^{(\gperm_j)}$ for every choice of $(\gperm_1, \ldots, \gperm_\ngroups)$. The left-hand side does not depend on this choice, so taking the expectation over uniformly random orders preserves the inequality.
+\end{proof}
+
+In practice the maximum is taken on validation data, so the bound holds for validation accuracy and carries over to test accuracy up to the gap between the two.
+
+\subsection{Complexity--Performance Trade-off}
+\label{app:proof_tradeoff}
+
+Theorem~\ref{prop:group_vs_random} guarantees that the order search does no worse, in expectation, than a random order inside each group. This subsection gives a heuristic model of what a larger group buys and what it costs. It is a model under stated assumptions, not a guarantee, and Appendix~\ref{app:break-even-point} measures the same trade-off directly.
+
+\textbf{Cost.} With $\ngroups = \lceil \ntasks/\gsize \rceil$ groups, \htcl trains all $\gsize!$ orders of every group, and each order trains $\gsize$ tasks, so the number of task trainings is
+\begin{align}\label{eq:complexity}
+C(\gsize) = \ngroups \cdot \gsize! \cdot \gsize \approx \ntasks \cdot \gsize!,
+\end{align}
+against $\ntasks$ for a single pass, and $C(\gsize+1)/C(\gsize) = \gsize + 1$.
+
+\textbf{Performance.} Let
+\[
+\AccHcum(\gsize) := \frac{1}{\ntasks} \sum_{j=1}^{\ngroups} |\G_j| \max_{\gperm \in \gpermset_j} \Acc_j^{(\gperm)}
+\]
+be the task-weighted accuracy of the selected orders, so that its scale does not depend on $\gsize$, and let $\Delta_{\Acc}(\gsize) := \AccHcum(\ntasks) - \AccHcum(\gsize)$ be the gap to the best order of the whole sequence, with worst case $\Delta_{\Acc,\max} := \Delta_{\Acc}(1)$.
+
+\emph{Assumption (i), nested monotonicity.} If $\gsize$ divides $\gsize'$, every group of size $\gsize'$ is a union of groups of size $\gsize$, so every order reachable with $\gsize$ is also reachable with $\gsize'$, and we assume $\AccHcum(\gsize) \le \AccHcum(\gsize')$. Partitions whose sizes do not divide each other are not nested. With four tasks, for instance, $\{1,2\}\{3,4\}$ reaches $(2,1,4,3)$ while $\{1,2,3\}\{4\}$ does not, so no ordering between such sizes follows.
+
+\emph{Assumption (ii), coverage.} The gap shrinks in proportion to the fraction of whole-sequence orders that the search can reach,
+\[
+\Delta_{\Acc}(\gsize) = \mathcal{C}\, \Delta_{\Acc,\max} \bigl(1 - \kappa(\gsize)\bigr),
+\qquad
+\kappa(\gsize) := \frac{(\gsize!)^{\ntasks/\gsize}}{\ntasks!},
+\]
+for a constant $\mathcal{C} > 0$, where $(\gsize!)^{\ntasks/\gsize}$ counts the orders that respect the group boundaries.
+
+\begin{proposition}[Heuristic trade-off]
+Under Assumptions (i) and (ii), and for group sizes that divide $\ntasks$, moving from $\gsize$ to a multiple $\gsize'$ multiplies the cost by $C(\gsize')/C(\gsize) = \gsize'!/\gsize!$, while its gain is $\mathcal{C}\, \Delta_{\Acc,\max}\, (\kappa(\gsize') - \kappa(\gsize)) \le \mathcal{C}\, \Delta_{\Acc,\max}\, \kappa(\gsize')$.
+\end{proposition}
+
+\begin{proof}
+The cost ratio follows from~\eqref{eq:complexity}, since $C(\gsize) \approx \ntasks \cdot \gsize!$. The gain is the difference of the two gaps under Assumption (ii), and it is bounded by $\kappa(\gsize')$ because $\kappa(\gsize) \ge 0$.
+\end{proof}
+
+The coverage $\kappa(\gsize)$ stays a vanishing fraction until $\gsize$ approaches $\ntasks$. For ten tasks, $\kappa(2) \approx 9 \times 10^{-6}$ and $\kappa(5) \approx 4 \times 10^{-3}$. Under this model, enlarging a small group closes almost none of the gap to the best overall order, while every step multiplies the cost, so the order search is worth running only in small groups. The model does not explain the gain that \htcl obtains at $\gsize = 1$ and $\gsize = 2$. That gain comes from the consolidation itself, which the model leaves out, as Appendix~\ref{app:break-even-point} shows.

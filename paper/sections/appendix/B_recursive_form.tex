@@ -1,0 +1,22 @@
+\section{Recursive Form of the Merge}
+\label{app:recursive}
+
+Each merge expands the loss around a single point, the current hierarchical model. Unrolling two consecutive merges shows how the hierarchical model accumulates the steps toward successive local models, each preconditioned by the curvature at the time it was taken. The unrolled form does not change the algorithm. It makes explicit that the hierarchical model is a sum of curvature-weighted pulls toward past local models.
+
+\begin{lemma}[Recursive form]
+\label{lem:recursive}
+Suppose two consecutive merges take the full step~\eqref{eq:hier_update} and every matrix $\Hreg{s-1}$ is invertible. Then
+\begin{equation}
+\label{eq:recursive}
+\begin{aligned}
+\whT{1}{t}
+&= \whT{1}{t-2}
++ (\Hreg{t-2})^{-1}\!\big[\reg \Dd^{(t-1)} - \gT{t-2}\big] \\
+&\qquad + (\Hreg{t-1})^{-1}\!\big[\reg \Dd^{(t)} - \gT{t-1}\big].
+\end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The merge after group $t-1$ gives $\whT{1}{t-1} = \whT{1}{t-2} + (\Hreg{t-2})^{-1}[\reg \Dd^{(t-1)} - \gT{t-2}]$, and the merge after group $t$ gives $\whT{1}{t} = \whT{1}{t-1} + (\Hreg{t-1})^{-1}[\reg \Dd^{(t)} - \gT{t-1}]$. Substituting the first into the second yields~\eqref{eq:recursive}. When the merge search keeps a step length $\alpha_s < 1$, each bracket is scaled by its $\alpha_s$, and when it adopts the local model the bracket is replaced by $\Dd^{(s)}$. The same substitution applies in both cases.
+\end{proof}

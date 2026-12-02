@@ -1,0 +1,26 @@
+{
+ "provenance": {
+  "source": "results/cluster/*_runs (cluster/results ad7bce63)",
+  "note": "single training seed; spread is over task orders"
+ },
+ "splitmnist": {
+  "n_dots": 140,
+  "htcl_higher": 102,
+  "ties": 0
+ },
+ "cifar100": {
+  "n_dots": 139,
+  "htcl_higher": 139,
+  "ties": 0
+ },
+ "news20": {
+  "n_dots": 140,
+  "htcl_higher": 118,
+  "ties": 0
+ },
+ "cora": {
+  "n_dots": 42,
+  "htcl_higher": 34,
+  "ties": 0
+ }
+}

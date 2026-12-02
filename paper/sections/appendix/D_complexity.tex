@@ -1,0 +1,19 @@
+\section{Time and Space Complexity}
+\label{app:complexity}
+
+This appendix supports Remark~\ref{rem:complexity}. We first give the cost of the exact merge, then the cost of the merge as we run it, and finally the cost of the order search, which dominates in practice.
+
+\textbf{Exact merge.} Forming and inverting a dense Hessian $\HT{t-1} \in \R^{\pdim \times \pdim}$ takes $\Theta(\pdim^2)$ memory and $\Theta(\pdim^3)$ time for the solve, and an $\nlev$-level hierarchy repeats it at each of its $\nlev - 1$ hierarchical levels, for $\Theta((\nlev - 1) \pdim^3)$ time and $\Theta((\nlev - 1) \pdim^2)$ memory. This is out of reach for the networks we use, which hold up to about $2 \times 10^7$ parameters.
+
+\textbf{Merge as implemented.} We approximate $\HT{t-1}$ by a diagonal empirical Fisher matrix, estimated from per-sample gradients on $n_F = 512$ samples, and average the gradient $\gT{t-1}$ over the $n_{\G}$ samples of the current group and, for the replay learners, their buffer. The curvature costs $\Theta(n_F \pdim)$ time, the gradient $\Theta(n_{\G} \pdim)$, and applying the inverse $\Theta(\pdim)$, all in $\Theta(\pdim)$ memory. The merge search then scores $|\alphagrid| + 1 = 6$ candidates. Each candidate has its batch-normalization statistics re-estimated on the group and the buffer, a forward cost of $\Theta((n_{\G} + \Bbuf)\pdim)$, and is evaluated on the $V_t$ validation samples of the seen tasks, $\Theta(V_t \pdim)$. A low-rank curvature of rank $r$ would cost $\Theta(r \pdim)$ time and memory instead, an option we leave untested.
+
+\textbf{Order search.} For each group, the local model is trained on all $\gsize!$ orders, each with $\Niter$ minibatch updates of cost $\Tstep = \Theta(b\pdim)$ for a minibatch of $b$ samples, which takes $\Theta(\gsize!\, \Niter \Tstep)$ time. Training the orders one after another keeps the memory at $\Theta(\pdim)$ plus the data of the group. With $\gsize = 2$ the factor $\gsize! = 2$, so the search doubles the training of a group.
+
+\textbf{Total.} Per group, \htcl costs
+\begin{multline*}
+\Theta\!\bigl(\gsize!\, \Niter \Tstep\bigr) + \Theta\!\bigl((n_F + n_{\G}) \pdim\bigr)\\
++ \Theta\!\bigl((|\alphagrid| + 1)(n_{\G} + \Bbuf + V_t)\, \pdim\bigr)
+\end{multline*}
+time. Its memory holds the $\nlev$ models of the hierarchy, counting the local model, the six candidates during the merge search, the buffer of $\Bbuf$ samples, the data of the current group and the validation splits of the seen tasks. The search over orders dominates when training is long relative to evaluation, but the merge search is not negligible. On \newsgroups, \htcl with $\gsize = 1$, which searches no order, already takes $1.4$ to $1.9$ times as long as its base learner (Appendix~\ref{app:break-even-point}).
+
+\textbf{Comparison with other continual learners.} Regularization methods such as \EWC add $\Theta(\pdim)$ memory and $\Theta(\pdim)$ time per step. Replay methods such as \ER, \DER and \iCaRL store $\Bbuf$ samples and spend $\Theta(\Bbuf \pdim)$ extra time per epoch on rehearsal. Architecture-based methods grow their memory with every task. \htcl adds a constant factor of $\gsize!$ to training and a merge whose cost is linear in $\pdim$, and in exchange makes the deployed model less sensitive to the order of the tasks.

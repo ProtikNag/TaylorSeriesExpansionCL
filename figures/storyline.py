@@ -1,4 +1,4 @@
-"""Intro Fig. 1 (storyline): across datasets, HTCL lifts the mean and changes the spread over task orders.
+"""Intro Fig. 1 (storyline, from the E1 runs): across datasets, HTCL lifts the mean and changes the spread over task orders.
 
 One panel per dataset. For each method, amber is the baseline and blue the baseline + HTCL. A rounded pill
 spans mean +/- 1 std across task orders with the mean as a line across it; the small translucent dots inside
@@ -12,7 +12,6 @@ Writes report/figures/storyline/storyline.{png,svg,pdf}, storyline_stats.json an
 """
 from __future__ import annotations
 
-import csv
 import json
 import sys
 from pathlib import Path
@@ -29,16 +28,13 @@ from acviz import AC, FONT_UI, W_FULL, append_manifest_entry, export_figure, hex
 
 OUT = REPO / "report" / "figures" / "storyline"
 HELVETICA = "/System/Library/Fonts/Helvetica.ttc"  # only to measure legend text; the figure itself names Helvetica
-CSVS = [REPO / "results" / "cluster" / "storyline_dots_splitmnist.csv",
-        REPO / "results" / "cluster" / "storyline_dots_crossdataset.csv",
-        REPO / "results" / "cluster" / "storyline_dots_cifar100_50orders.csv",
-        REPO / "results" / "cluster" / "storyline_dots_news20_50orders.csv"]  # later files replace whole datasets
 C_BASE, C_OURS = AC["amber"], AC["blue"]
 STRIP_BG = "#F1F3F5"                     # std strips sit on a soft grey panel: a separate measurement
 DARK = {C_BASE: AC["sienna"], C_OURS: "#1E3A8A"}  # mean lines: a darker shade of each role colour
-FAMILY = {"finetune": "None", "er": "Replay", "der": "Replay", "ser": "Replay",  # how each baseline protects
-          "ewc": "Regularization", "sr": "Regularization"}                       # earlier tasks
-METHODS = [("finetune", "Finetune"), ("er", "ER"), ("der", "DER"), ("ser", "SER"), ("ewc", "EWC"), ("sr", "SR")]
+FAMILY = {"er": "Replay", "ser": "Replay", "der": "Replay", "icarl": "Replay", "dualnet": "Replay",  # how each
+          "ewc": "Regularization", "sr": "Regularization"}                                  # baseline protects
+METHODS = [("er", "ER"), ("ser", "SER"), ("der", "DER"), ("icarl", "iCaRL"), ("dualnet", "DualNet"),
+           ("ewc", "EWC"), ("sr", "SR")]
 X_RANGE = [-0.55, len(METHODS) - 1 + 0.55]  # one unit per method slot; identical in every panel
 HALF = 0.2                               # baseline column at x - HALF, HTCL column at x + HALF
 PILL_PX = 4.6                            # half-width of a pill and of a std column, px (one constant: same width)
@@ -59,18 +55,21 @@ FAMILY_PX = 23                           # family bracket, px below the std stri
 
 
 def load() -> dict:
-    """dataset -> method -> {'base', 'htcl'}: accuracies over task orders, plus 'n_unique_<variant>'."""
+    """dataset -> method -> {'base', 'htcl'}: E1 final accuracies over task orders, plus 'n_unique_<variant>'.
+
+    HTCL is k = 2, L = 2 (the paper's setting); its order-class runs are expanded onto every order."""
+    from htcl_figures import cell, load as load_e1, unique
+    runs = load_e1()
     data: dict = {}
-    for path in CSVS:
-        found: dict = {}
-        for r in csv.DictReader(path.open()):
-            cell = found.setdefault(r["dataset"].lower(), {}).setdefault(r["method"], {})
-            v = r["variant"].lower()
-            cell.setdefault(v, []).append(float(r["acc"]))
-            cell[f"n_unique_{v}"] = int(r["n_unique"])
-        data.update(found)  # a newer run of a dataset replaces the older one outright, never mixes with it
-    return {ds: {m: {k: (np.array(v) if isinstance(v, list) else v) for k, v in d.items()} for m, d in ms.items()}
-            for ds, ms in data.items()}
+    for key, _, _ in DATASETS:
+        ds = {"20ng": "news20"}.get(key, key)
+        for m, _ in METHODS:
+            b, h = cell(runs, ds, m, "base"), cell(runs, ds, m, "L2")
+            shared = {r.order_index for r in b} & {r.order_index for r in h}
+            b, h = [r for r in b if r.order_index in shared], [r for r in h if r.order_index in shared]
+            data.setdefault(key, {})[m] = {"base": np.array([r.acc for r in b]), "htcl": np.array([r.acc for r in h]),
+                                           "n_unique_base": len(b), "n_unique_htcl": len(unique(h))}
+    return data
 
 
 def ribbon(xa: float, xb: float, lo_a: float, hi_a: float, lo_b: float, hi_b: float) -> str:
@@ -247,7 +246,8 @@ def figure(data: dict) -> tuple[go.Figure, dict]:
         for rr, show in ((r, False), (r + 1, True)):
             fig.update_xaxes(range=X_RANGE, tickvals=[x for x, _, _ in present],
                              ticktext=[n for _, _, n in present], showticklabels=show, ticks="", showgrid=False,
-                             zeroline=False, showline=False, tickfont=dict(size=S_TICK, color=AC["text_primary"]),
+                             tickangle=0, zeroline=False, showline=False,
+                             tickfont=dict(size=8 * PT, color=AC["text_primary"]),
                              row=rr, col=col)
         n = max(s["n_orders"] for s in summary[key].values())
         dom_x = fig.get_subplot(r, col).xaxis.domain

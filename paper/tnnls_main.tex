@@ -11,8 +11,6 @@
 \usepackage{tabularx}
 \usepackage{graphicx}
 \usepackage{multirow}
-\usepackage{tikz}
-\usetikzlibrary{tikzmark,calc}
 
 \definecolor{phaseLocalBg}{HTML}{DBEAFE}   % pale blue   (tint of #2563EB)
 \definecolor{phaseConsolBg}{HTML}{D1FAE5}  % pale green  (tint of #059669)
@@ -21,12 +19,11 @@
 \usepackage{mathtools}
 \usepackage{amsthm}
 \usepackage{algorithm}
-\usepackage{algorithmic}
+\usepackage{algpseudocode}
 \usepackage[hidelinks]{hyperref}
 \usepackage[capitalize,noabbrev]{cleveref}
-\newcommand{\legendBox}[1]{{\color{#1}\rule[-0.05ex]{1.2em}{1.0ex}}}
 
-% Make hyperref and algorithmic work together
+% Make hyperref and the algorithm float work together
 \renewcommand{\theHalgorithm}{\arabic{algorithm}}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -43,7 +40,13 @@
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
-\input{sections/htcl_macros}
+\input{macros}  % all notation and name macros
+
+% Tighter spacing around floats (less white space between figures/tables and text).
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
 
 \begin{document}
 
@@ -62,7 +65,7 @@
 \maketitle
 
 \begin{abstract}
-We introduce Hierarchical Taylor Series-based Continual Learning (HTCL), a framework that reduces the sensitivity of continual learners to random task ordering by coupling fast local adaptation with conservative, second-order global consolidation. Rather than searching for the globally optimal task sequence, which is intractable due to factorial complexity, HTCL targets order robustness by partitioning the task stream into small groups and integrating their best per-group solutions through a Hessian-regularized Taylor expansion. We theoretically derive a unique closed-form consolidation update and establish a performance bound on HTCL's expected accuracy, showing that it improves over random task orderings. The approach naturally extends to an $L$-level hierarchy, enabling multiscale knowledge integration in a manner not supported by conventional single-level CL systems. Across a wide range of datasets and replay and regularization baselines, HTCL acts as a model-agnostic consolidation layer that consistently enhances performance, yielding mean accuracy gains of $7\%$ to $25\%$ while reducing the standard deviation of final accuracy by up to $68\%$ across random task permutations.
+We introduce Hierarchical Taylor Series-based Continual Learning (\htcl), a framework that reduces the sensitivity of continual learners to random task ordering by coupling fast local adaptation with conservative, second-order global consolidation. Rather than searching for the globally optimal task sequence, which is intractable due to factorial complexity, \htcl targets order robustness by partitioning the task stream into small groups and integrating their best per-group solutions through a Hessian-regularized Taylor expansion. We theoretically derive a unique closed-form consolidation update and establish a performance bound on \htcl's expected accuracy, showing that it improves over random task orderings. The approach naturally extends to an $\nlev$-level hierarchy, enabling multiscale knowledge integration in a manner not supported by conventional single-level CL systems. Across a wide range of datasets and replay and regularization baselines, \htcl acts as a model-agnostic consolidation layer that consistently enhances performance, yielding mean accuracy gains of $7\%$ to $25\%$ while reducing the standard deviation of final accuracy by up to $68\%$ across random task permutations.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -76,7 +79,13 @@ Continual learning, catastrophic forgetting, task-order sensitivity, second-orde
 \input{sections/conclusion}
 
 \appendices
-\input{sections/appendix_v2}
+\input{sections/appendix/A_merge_derivation}
+\input{sections/appendix/B_recursive_form}
+\input{sections/appendix/C_performance_bound}
+\input{sections/appendix/D_complexity}
+\input{sections/appendix/E_task_order}
+\input{sections/appendix/F_experimental_details}
+\input{sections/appendix/G_limitations}
 
 \section*{Acknowledgment}
 Funding and acknowledgments to be added.
