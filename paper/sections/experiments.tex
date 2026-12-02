@@ -22,7 +22,7 @@ In this section, we make two central claims about \htcl. Wrapped around an exist
 \resizebox{\textwidth}{!}{\input{tables/main_results}}
 \end{table*}
 
-\textbf{Memory.} The deployed model of every method holds the same replay buffer of $N$ samples, 50 on \splitmnist and \cora, 500 on \cifar and 100 on \newsgroups. \EWC and \SR keep no buffer, so \htcl lends their local model an $N$-sample reservoir. The deployed model never trains on it and uses it only to re-estimate its batch-normalization statistics. The data of the current group are held only until the group is consolidated, as training-time memory. \htcl also keeps the validation split of every seen task. It never trains on these samples, but it uses them to choose every merge, so it has access to earlier data that the base learners do not use (Section~\ref{sec:exp-limits}).
+\textbf{Memory.} The deployed model of every method holds the same replay buffer of $N$ samples, 50 on \splitmnist and \cora, 500 on \cifar and 100 on \newsgroups. \EWC and \SR keep no buffer, so \htcl lends their local model an $N$-sample reservoir. The deployed model takes no gradient step on it and uses it directly only to re-estimate its batch-normalization statistics (Section~\ref{sec:step_size}). The data of the current group are held only until the group is consolidated, as training-time memory. \htcl also keeps the validation split of every seen task. It never trains on these samples, but it uses them to choose every merge, so it has access to earlier data that the base learners do not use (Section~\ref{sec:exp-limits}).
 
 \textbf{\htcl configuration.} Unless stated otherwise, \htcl uses groups of $\gsize = 2$ tasks and $\nlev = 2$, a local model and the deployed hierarchical model. The gradient term in~\eqref{eq:hier_update-main} is averaged over the current group and, for the replay learners, their buffer. The curvature is a diagonal empirical Fisher matrix estimated on 512 samples of the same data. The pull toward the local model is $\reg = 1/\eta$, the inverse learning rate of the base learner. Each task holds out $10\%$ of its training data for validation. Both choices that \htcl makes, the order inside a group and the step size of the merge, are taken on this validation data, and the test data are used only for reporting.
 
@@ -81,7 +81,7 @@ Table~\ref{tab:mean-std} places \htcl in the context of seven established learne
 
 \begin{table*}[!t]
 \centering
-\caption{Group size $\gsize$ and number of levels $\nlev$ on \newsgroups: final accuracy (\%) with its standard deviation across orders. $\gsize = 1$ searches no order; the $\gsize$ sweep covers the replay learners only.}
+\caption{Group size $\gsize$ and number of levels $\nlev$ on \newsgroups: final accuracy (\%) with its standard deviation across orders. $\gsize = 1$ searches no order; for \EWC and \SR only $\gsize = 2$ was run.}
 \label{tab:ablation-k-levels}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -121,14 +121,14 @@ Table~\ref{tab:ablation-k-levels} varies the two structural choices of \htcl on 
 \begin{figure}[!t]
     \centering
     \includegraphics[width=\columnwidth]{figures/results/buffer_forgetting.pdf}
-    \caption{Forgetting against the size of the replay buffer, for \ER, \SER and \DER alone and with \htcl. Bands span $\pm$ one standard deviation across task orders. The numbers above each panel give the change in forgetting with \htcl at the smallest and the largest buffer. Hollow markers are cells with fewer than 20 finished orders.}
+    \caption{Forgetting against the size of the replay buffer, for \ER, \SER and \DER alone and with \htcl. Bands span $\pm$ one standard deviation across task orders. The numbers above each panel give the change in forgetting with \htcl at the smallest and the largest buffer.}
     \label{fig:buffer-forgetting}
 \end{figure}
 
 \subsection{Size of the Replay Memory}
 \label{sec:exp-memory}
 
-If \htcl only substituted for memory, its benefit would vanish once the buffer is large. Fig.~\ref{fig:buffer-forgetting} varies the buffer from 30 to 500 samples on \splitmnist and from 50 to 200 on \cifar, for the three replay learners. For \ER and \DER, \htcl lowers forgetting at every buffer size on both benchmarks, with the caveat that \DER on \cifar at 200 samples rests on 3 of 20 finished orders. On \splitmnist the effect is largest when memory is scarce. With 30 samples, \htcl cuts the forgetting of \ER from $25.1$ to $4.6$ points, the same forgetting that \ER alone reaches only with 500 samples. As the buffer grows, the baseline forgets less and the gap closes. On \cifar the gap stays above 50 points for \ER at both sizes, and Table~\ref{tab:mean-std} shows it persisting at the main buffer of 500. \SER on \splitmnist is the exception. It forgets at most $4.3$ points at any buffer size, which leaves \htcl little to remove. On \cifar, where it forgets more than 50 points on its own, \htcl cuts that by 37 to 39 points. \htcl therefore helps most where the base learner loses what it learned, and has little to add where the base learner already retains it.
+If \htcl only substituted for memory, its benefit would vanish once the buffer is large. Fig.~\ref{fig:buffer-forgetting} varies the buffer from 30 to 500 samples on \splitmnist and from 50 to 1000 on \cifar, for the three replay learners. For \ER and \DER, \htcl lowers forgetting at every buffer size on both benchmarks. On \splitmnist the effect is largest when memory is scarce. With 30 samples, \htcl cuts the forgetting of \ER from $25.1$ to $4.6$ points, the same forgetting that \ER alone reaches only with 500 samples. As the buffer grows, the baseline forgets less and the gap closes. On \cifar the gap for \ER stays near 50 points at every size, from $52.1$ at 50 samples to $47.5$ at 1000, and Table~\ref{tab:mean-std} shows it at the main buffer of 500. \SER on \splitmnist is the exception. It forgets at most $4.3$ points at any buffer size, which leaves \htcl little to remove. On \cifar, where it forgets 47 to 57 points on its own, \htcl cuts that by 34 to 39 points. \htcl therefore helps most where the base learner loses what it learned, and has little to add where the base learner already retains it.
 
 \subsection{Cost and Limitations}
 \label{sec:exp-limits}

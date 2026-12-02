@@ -7,7 +7,7 @@ graphify-out/
 
 # Data, runs, caches
 data/
-results/
+/results/
 runs/
 checkpoints/
 *.pt

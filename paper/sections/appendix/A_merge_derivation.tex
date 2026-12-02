@@ -1,9 +1,9 @@
 \section{\texorpdfstring{Derivation of the Merge Step~\eqref{eq:hier_update-main}}{Derivation of the Merge Step}}
 \label{app:update-proof}
 
-This appendix derives the closed-form step of Section~\ref{sec:hierarchical_update}. The surrogate in~\eqref{eq:surrogate} adds a proximal pull toward the local model to the second-order expansion of the loss around the hierarchical model, and its minimizer is the direction along which the merge search of Algorithm~\ref{alg:task-ordering} chooses a step length.
+This appendix derives the closed-form step of Section~\ref{sec:hierarchical_update}. The surrogate in~\eqref{eq:surrogate} adds a pull toward the local model to the second-order expansion of the loss on the merge data around the hierarchical model, and its minimizer is the direction along which the merge search of Algorithm~\ref{alg:task-ordering} chooses a step length.
 
-\begin{theorem}
+\begin{lemma}
 \label{prop:main}
 If $\Hreg{t-1} \succ 0$, the surrogate objective~\eqref{eq:surrogate} is strictly convex and its unique minimizer is
 \begin{equation}
@@ -16,12 +16,12 @@ so that the full step, $\alpha = 1$ in Algorithm~\ref{alg:task-ordering}, gives
 \whT{1}{t} = \whT{1}{t-1} + \left(\Hreg{t-1}\right)^{-1}\!\left(\reg \, \Dd^{(t)} - \gT{t-1}\right),
 \end{equation}
 where $\Dd^{(t)} = \wlT{t} - \whT{1}{t-1}$.
-\end{theorem}
+\end{lemma}
 
 \begin{proof}
 Setting the gradient of~\eqref{eq:surrogate} with respect to $\Dw$ to zero gives
 \begin{align*}
-    \nabla_{\Dw} &\Bigg[ \underbrace{\J(\whT{1}{t-1})}_{\text{const.}} + {\gT{t-1}}^\top \Dw + \tfrac{1}{2} \Dw^\top \HT{t-1} \Dw \\
+    \nabla_{\Dw} &\Bigg[ \underbrace{\hat{\J}_t(\whT{1}{t-1})}_{\text{const.}} + {\gT{t-1}}^\top \Dw + \tfrac{1}{2} \Dw^\top \HT{t-1} \Dw \\
     &\quad + \tfrac{\reg}{2} \left\| \Dw - \Dd^{(t)} \right\|^2 \Bigg] = 0 \\
     &\Rightarrow \gT{t-1} + \HT{t-1} \Dw + \reg \left(\Dw - \Dd^{(t)}\right) = 0 \\
     &\Rightarrow \left(\Hreg{t-1}\right) \Dw = \reg \, \Dd^{(t)} - \gT{t-1}.

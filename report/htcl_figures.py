@@ -35,7 +35,7 @@ RESULTS = REPO / "results" / "cluster"
 LANDSCAPE = REPO / "runs" / "e4_boundary"         # E4b landscape grids (experiments/landscape_boundary.py)
 OUT = HERE / "figures"
 MANIFEST = HERE / "manifest.json"
-SOURCE = "results/cluster/*_runs (cluster/results ad7bce63)"
+SOURCE = "results/cluster/*_runs (cluster/results aa756e58)"
 
 C_BASE, C_OURS = AC["amber"], AC["blue"]
 DATASETS = [("splitmnist", "SplitMNIST"), ("cifar100", "CIFAR-100"), ("news20", "20 Newsgroups"), ("cora", "Cora")]

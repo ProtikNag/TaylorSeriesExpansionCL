@@ -3,22 +3,22 @@
 
 This appendix states the guarantee behind the order search and models how its benefit grows with the group size $\gsize$ against its factorial cost.
 
-\begin{theorem}[Performance bound]
+\begin{theorem}[Performance bound, formal version of Theorem~\ref{thm:perf-bound-main}]
 \label{prop:group_vs_random}
-Let the $\ntasks$ tasks of a sequence be partitioned into $\ngroups$ disjoint groups $\G_1, \ldots, \G_\ngroups$ of size $\gsize$, with $\ntasks \approx \ngroups \gsize$. For each group $\G_j$, let $\gpermset_j$ be the set of its $\gsize!$ orders, and let
-$\Acc_j^{(\gperm)} = \frac{1}{\gsize} \sum_{\tsk \in \G_j} \Eval_{\tsk}\bigl(\w^{(j,\gperm)}\bigr)$
-be the average accuracy on the tasks of $\G_j$ of the model $\w^{(j,\gperm)}$ trained on them in the order $\gperm$. Let $\AccH(\G_j)$ be the same quantity for the order that \htcl selects. If each $\gperm_j$ is drawn uniformly at random from $\gpermset_j$, then
+Let the $\ntasks$ tasks of a sequence be partitioned into $\ngroups$ disjoint groups $\G_1, \ldots, \G_\ngroups$ of size $\gsize$, with $\ntasks \approx \ngroups \gsize$. For each group $\G_t$, let $\gpermset_t$ be the set of its $\gsize!$ orders, and let
+$\Acc_t^{(\gperm)} = \frac{1}{\gsize} \sum_{\tsk \in \G_t} \Eval_{\tsk}\bigl(\wl^{(t,\gperm)}\bigr)$
+be the average accuracy on the tasks of $\G_t$ of the model $\wl^{(t,\gperm)}$ trained on them in the order $\gperm$. Let $\AccH(\G_t)$ be the same quantity for the order that \htcl selects. If each $\gperm_t$ is drawn uniformly at random from $\gpermset_t$, then
 \[
-\sum_{j=1}^{\ngroups} \AccH(\G_j) \geq \E_{\gperm_1, \ldots, \gperm_\ngroups}\!\left[\sum_{j=1}^{\ngroups} \Acc_j^{(\gperm_j)}\right].
+\sum_{t=1}^{\ngroups} \AccH(\G_t) \geq \E_{\gperm_1, \ldots, \gperm_\ngroups}\!\left[\sum_{t=1}^{\ngroups} \Acc_t^{(\gperm_t)}\right].
 \]
 \end{theorem}
 
 \begin{proof}
-\htcl selects the order with the highest accuracy on the group, so for every group and every order $\gperm_j \in \gpermset_j$,
+\htcl selects the order with the highest accuracy on the group, so for every group and every order $\gperm_t \in \gpermset_t$,
 \[
-\AccH(\G_j) = \max_{\gperm \in \gpermset_j} \Acc_j^{(\gperm)} \geq \Acc_j^{(\gperm_j)}.
+\AccH(\G_t) = \max_{\gperm \in \gpermset_t} \Acc_t^{(\gperm)} \geq \Acc_t^{(\gperm_t)}.
 \]
-Summing over the $\ngroups$ groups gives $\sum_j \AccH(\G_j) \geq \sum_j \Acc_j^{(\gperm_j)}$ for every choice of $(\gperm_1, \ldots, \gperm_\ngroups)$. The left-hand side does not depend on this choice, so taking the expectation over uniformly random orders preserves the inequality.
+Summing over the $\ngroups$ groups gives $\sum_t \AccH(\G_t) \geq \sum_t \Acc_t^{(\gperm_t)}$ for every choice of $(\gperm_1, \ldots, \gperm_\ngroups)$. The left-hand side does not depend on this choice, so taking the expectation over uniformly random orders preserves the inequality.
 \end{proof}
 
 In practice the maximum is taken on validation data, so the bound holds for validation accuracy and carries over to test accuracy up to the gap between the two.
@@ -36,7 +36,7 @@ against $\ntasks$ for a single pass, and $C(\gsize+1)/C(\gsize) = \gsize + 1$.
 
 \textbf{Performance.} Let
 \[
-\AccHcum(\gsize) := \frac{1}{\ntasks} \sum_{j=1}^{\ngroups} |\G_j| \max_{\gperm \in \gpermset_j} \Acc_j^{(\gperm)}
+\AccHcum(\gsize) := \frac{1}{\ntasks} \sum_{t=1}^{\ngroups} |\G_t| \max_{\gperm \in \gpermset_t} \Acc_t^{(\gperm)}
 \]
 be the task-weighted accuracy of the selected orders, so that its scale does not depend on $\gsize$, and let $\Delta_{\Acc}(\gsize) := \AccHcum(\ntasks) - \AccHcum(\gsize)$ be the gap to the best order of the whole sequence, with worst case $\Delta_{\Acc,\max} := \Delta_{\Acc}(1)$.
 
@@ -50,7 +50,7 @@ be the task-weighted accuracy of the selected orders, so that its scale does not
 \]
 for a constant $\mathcal{C} > 0$, where $(\gsize!)^{\ntasks/\gsize}$ counts the orders that respect the group boundaries.
 
-\begin{proposition}[Heuristic trade-off]
+\begin{proposition}[Heuristic trade-off, formal version of Proposition~\ref{thm:tradeoff-main}]
 Under Assumptions (i) and (ii), and for group sizes that divide $\ntasks$, moving from $\gsize$ to a multiple $\gsize'$ multiplies the cost by $C(\gsize')/C(\gsize) = \gsize'!/\gsize!$, while its gain is $\mathcal{C}\, \Delta_{\Acc,\max}\, (\kappa(\gsize') - \kappa(\gsize)) \le \mathcal{C}\, \Delta_{\Acc,\max}\, \kappa(\gsize')$.
 \end{proposition}
 

@@ -1,7 +1,7 @@
 \section{Time and Space Complexity}
 \label{app:complexity}
 
-This appendix supports Remark~\ref{rem:complexity}. We first give the cost of the exact merge, then the cost of the merge as we run it, and finally the cost of the order search, which dominates in practice.
+This appendix supports Remark~\ref{rem:complexity}. We first give the cost of the exact merge, then the cost of the merge as we run it, and finally the cost of the order search.
 
 \textbf{Exact merge.} Forming and inverting a dense Hessian $\HT{t-1} \in \R^{\pdim \times \pdim}$ takes $\Theta(\pdim^2)$ memory and $\Theta(\pdim^3)$ time for the solve, and an $\nlev$-level hierarchy repeats it at each of its $\nlev - 1$ hierarchical levels, for $\Theta((\nlev - 1) \pdim^3)$ time and $\Theta((\nlev - 1) \pdim^2)$ memory. This is out of reach for the networks we use, which hold up to about $2 \times 10^7$ parameters.
 

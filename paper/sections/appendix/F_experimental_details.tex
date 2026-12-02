@@ -174,11 +174,11 @@ Method & Acc & Std & Forget & Acc & Std & Forget \\
 \begin{figure}[!t]
   \centering
   \includegraphics[width=\columnwidth]{figures/appendix/buffer.pdf}
-  \caption{Final accuracy against the size of the replay buffer for \ER, \SER and \DER, alone and with \htcl. Bands span $\pm$ one standard deviation across task orders. The numbers above each panel give the change in accuracy with \htcl at the smallest and the largest finished buffer; hollow markers are cells with fewer than 20 finished orders.}
+  \caption{Final accuracy against the size of the replay buffer for \ER, \SER and \DER, alone and with \htcl. Bands span $\pm$ one standard deviation across task orders. The numbers above each panel give the change in accuracy with \htcl at the smallest and the largest buffer.}
     \label{fig:memory}
 \end{figure}
 
-This subsection asks whether the lower forgetting of Fig.~\ref{fig:buffer-forgetting} turns into higher final accuracy. Fig.~\ref{fig:memory} shows that it does where memory is scarce. On \splitmnist the gain of \ER and \DER is largest at 30 samples, about nine points, and vanishes at 500, where replay alone already retains the earlier tasks. At small sizes \htcl is worth about a doubling of the buffer for \ER. \ER with \htcl and 50 samples reaches $91.0\%$, above \ER alone with 100 samples ($89.9\%$), although \htcl also keeps validation data from earlier tasks, which a plain buffer comparison does not count. On \cifar the gain grows with the buffer, from $7.7$ to $10.2$ points for \ER and from $7.8$ to $8.7$ for \SER. The \DER cell at 200 samples rests on 3 of 20 finished orders. \SER on \splitmnist is the one case where \htcl lowers accuracy at every buffer size, in line with Section~\ref{sec:exp-memory}.
+This subsection asks whether the lower forgetting of Fig.~\ref{fig:buffer-forgetting} turns into higher final accuracy. Fig.~\ref{fig:memory} shows that it does where memory is scarce. On \splitmnist the gain of \ER and \DER is largest at 30 samples, about nine points, and vanishes at 500, where replay alone already retains the earlier tasks. At small sizes \htcl is worth about a doubling of the buffer for \ER. \ER with \htcl and 50 samples reaches $91.0\%$, above \ER alone with 100 samples ($89.9\%$), although \htcl also keeps validation data from earlier tasks, which a plain buffer comparison does not count. On \cifar the gain holds at every size. For \ER it grows with the buffer, from $7.7$ points at 50 samples to $13.3$ at 1000, while for \SER and \DER it stays between $4.6$ and $8.6$ points. \SER on \splitmnist is the one case where \htcl lowers accuracy at every buffer size, in line with Section~\ref{sec:exp-memory}.
 
 \subsection{Computational Overhead}
 \label{app:overhead}
@@ -192,4 +192,4 @@ This subsection asks whether the lower forgetting of Fig.~\ref{fig:buffer-forget
 \resizebox{\columnwidth}{!}{\input{tables/overhead}}
 \end{table}
 
-Table~\ref{tab:overhead} lists the cost of \htcl per benchmark. Averaged over learners, \htcl takes $1.8$ to $2.3$ times as long as its base learner, and the ratio of a single learner ranges from $1.2$ to $2.6$. The order search alone would double the cost, and the merge search adds the rest. It re-estimates batch-normalization statistics and evaluates six candidates, which adds a sizeable share on short tasks. \splitmnist takes longer than \cifar in absolute terms only because it was timed on CPUs.
+Table~\ref{tab:overhead} lists the cost of \htcl per benchmark. Averaged over learners, \htcl takes $1.8$ to $2.3$ times as long as its base learner, and the ratio of a single learner ranges from $1.2$ to $2.6$. The order search trains each group twice, and the merge search re-estimates batch-normalization statistics and evaluates six candidates per group, which adds a sizeable share on short tasks. \splitmnist takes longer than \cifar in absolute terms only because it was timed on CPUs.

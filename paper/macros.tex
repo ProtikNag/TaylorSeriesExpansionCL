@@ -80,16 +80,16 @@
 % ------------------------------------------------------------
 % Task orders
 % ------------------------------------------------------------
-\newcommand{\perm}{\pi(t)}                      % a full task order
-\newcommand{\permset}{\Pi(t)}                   % all full task orders
+\newcommand{\perm}{\pi}                         % a full task order
+\newcommand{\permset}{\Pi}                      % all full task orders
 \newcommand{\permopt}{\pi^{*}}                  % best full task order
 \newcommand{\gperm}{\sigma}                     % an order within a group
-\newcommand{\gpermset}{\varsigma}               % all orders within a group
+\newcommand{\gpermset}{\Sigma}                  % all orders within a group
 
 % ------------------------------------------------------------
 % Losses
 % ------------------------------------------------------------
-\newcommand{\loss}{\mathrm{L}}                  % per-task loss
+\newcommand{\loss}{\mathcal{L}}                 % mean loss on a dataset
 \newcommand{\J}{\mathcal{J}}                    % cumulative loss
 
 % ------------------------------------------------------------
@@ -105,7 +105,7 @@
 \newcommand{\gTi}[2]{\gv_{#1}^{(#2)}}           % gradient of level #1 at step #2
 \newcommand{\HTi}[2]{\Hm_{#1}^{(#2)}}           % Hessian of level #1 at step #2
 \newcommand{\Hreg}[1]{\HT{#1} + \reg \Id}       % regularized Hessian at step #1
-\newcommand{\Hregi}[2]{\HTi{#1}{#2} + \reg_{#1} \Id}  % ... of level #1 at step #2
+\newcommand{\Hregi}[2]{\HTi{#1}{#2} + \reg \Id}  % ... of level #1 at step #2
 \newcommand{\reg}{\lambda}                      % pull toward the local model
 \newcommand{\Dw}{\Delta\mathbf{w}}              % consolidation step
 \newcommand{\Dd}{\Delta\mathbf{d}}              % local minus hierarchical
@@ -130,11 +130,10 @@
 % ------------------------------------------------------------
 \newcommand{\hier}{\mathcal{H}}                 % hierarchy
 \newcommand{\nlev}{L}                           % hierarchy levels
-\newcommand{\ntasks}{t}                         % number of tasks
+\newcommand{\ntasks}{T}                         % number of tasks (t indexes groups)
 \newcommand{\ngroups}{m}                        % number of groups
 \newcommand{\gsize}{k}                          % group size
 \newcommand{\pdim}{d}                           % parameter count
-\newcommand{\ncatch}{N_{\mathrm{catch}}}        % catch-up iterations
 
 % ------------------------------------------------------------
 % Complexity
@@ -144,7 +143,7 @@
 \newcommand{\Memory}[1]{\text{Memory}_{\mathrm{#1}}}
 \newcommand{\Niter}{N_{\text{iter}}}            % minibatch updates per order
 \newcommand{\Tstep}{T_{\text{step}}}            % cost of one update
-\newcommand{\Bbuf}{B_{\text{buf}}}              % replay buffer size
+\newcommand{\Bbuf}{N}                           % replay buffer size
 
 % ------------------------------------------------------------
 % Operators and sets
