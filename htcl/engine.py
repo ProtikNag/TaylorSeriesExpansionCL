@@ -28,7 +28,8 @@ from .permutations import groups
 from .utils import atomic_save, atomic_write_json, derive_seed, rng_state, seed_everything, set_rng_state, stable_hash
 
 EVAL_BATCH = 256
-DATA_KEYS = ("name", "scenario", "num_tasks", "classes_per_task", "samples_per_class", "test_samples_per_class", "seed", "data_root")
+DATA_KEYS = ("name", "scenario", "num_tasks", "classes_per_task", "samples_per_class", "test_samples_per_class", "seed", "data_root",
+             "imagenet_root")
 _DATA_CACHE: OrderedDict[str, CLData] = OrderedDict()
 
 

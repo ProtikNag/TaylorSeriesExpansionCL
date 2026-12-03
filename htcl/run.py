@@ -133,6 +133,8 @@ def plan_jobs(cfg: dict, overrides: dict) -> list[dict]:
             for ds_written, ds_tags in expand(ds_entry):
                 dataset = resolve_dataset(ds_written, overrides)
                 ds_tags = {**ds_tags, **({"scenario": "class"} if dataset["scenario"] == "class" else {})}
+                if dataset.get("imagenet_root") and (Path(dataset["imagenet_root"]) / "PROXY.txt").exists():
+                    ds_tags["proxy"] = True  # Tiny-ImageNet stand-in (scripts/make_imagenet100_proxy.py)
                 ds_label = label(dataset["name"], ds_tags)
                 orders = resolve_orders(cfg, dataset["num_tasks"], n_orders)
                 for m_entry in block["methods"]:

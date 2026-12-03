@@ -12,6 +12,7 @@ targets, plain test view, test targets), and `build_data` turns it into tasks:
 from __future__ import annotations
 
 import copy
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -25,7 +26,7 @@ MNIST_STATS = ((0.1307,), (0.3081,))
 CIFAR100_STATS = ((0.5071, 0.4865, 0.4409), (0.2673, 0.2564, 0.2762))
 # Fixed task split of the loss-landscape experiment (E4).
 CLASSIL3_TASKS = [[0, 1, 2], [3, 4, 5], [6, 7, 8, 9]]
-DEFAULT_TASKS = {"splitmnist": 5, "cifar100": 10, "news20": 5, "cora": 3, "mnist_classil3": 3}
+DEFAULT_TASKS = {"splitmnist": 5, "cifar100": 10, "news20": 5, "cora": 3, "imagenet100": 10, "mnist_classil3": 3}
 
 
 class ImageTensorDataset(Dataset):
@@ -130,10 +131,17 @@ def make_loader(dataset: Dataset, batch_size: int | str, shuffle: bool) -> DataL
     A shuffled loader that holds more than one batch drops the incomplete trailing batch: a batch of
     2-4 samples blows up BatchNorm at 1x1 spatial size (SplitMNIST ResNet), and reshuffling each epoch
     still visits every sample. A dataset of at most one batch is kept whole.
+
+    Dataloading is single-process by default (num_workers=0: MPS-friendly, and the tensor datasets are
+    already in memory). HTCL_WORKERS>0 enables worker processes for the file-backed ImageNet loader,
+    whose synchronous JPEG decode otherwise starves the GPU (~86 img/s on an A100); it is set only for
+    those cells, so every other dataset keeps the main-process loader unchanged.
     """
     size = max(1, len(dataset) if batch_size in ("full", None) else int(batch_size))
     drop_last = shuffle and len(dataset) > size
-    return DataLoader(dataset, batch_size=size, shuffle=shuffle, num_workers=0, drop_last=drop_last)
+    workers = int(os.environ.get("HTCL_WORKERS", "0"))
+    extra = {"pin_memory": True, "persistent_workers": True} if workers > 0 else {}
+    return DataLoader(dataset, batch_size=size, shuffle=shuffle, num_workers=workers, drop_last=drop_last, **extra)
 
 
 def _per_class_subsample(targets: np.ndarray, cap: int | None, rng: np.random.RandomState) -> np.ndarray:
@@ -236,16 +244,31 @@ class _Reindexed(Dataset):
         return self.base[int(self.indices[i])]
 
 
+def _load_imagenet100(root: Path) -> tuple:
+    """ImageFolder root with train/ and val/ subfolders, timm transforms of vit_small_patch16_224."""
+    import timm
+    from timm.data import create_transform, resolve_data_config
+    from torchvision.datasets import ImageFolder
+    data_cfg = resolve_data_config(pretrained_cfg=timm.get_pretrained_cfg("vit_small_patch16_224").to_dict())
+    train_aug = ImageFolder(str(root / "train"), transform=create_transform(**data_cfg, is_training=True))
+    train_plain = copy.copy(train_aug)
+    train_plain.transform = create_transform(**data_cfg, is_training=False)
+    test = ImageFolder(str(root / "val"), transform=train_plain.transform)
+    if test.classes != train_aug.classes:
+        raise ValueError(f"train/ and val/ class folders differ under {root}")
+    return train_aug, train_plain, np.asarray(train_aug.targets), test, np.asarray(test.targets), {}
+
+
 def build_data(spec: dict) -> CLData:
     """Build all tasks from a resolved dataset spec.
 
     Keys used: name, scenario ('domain'|'class'), num_tasks, classes_per_task, samples_per_class,
-    test_samples_per_class, seed (dataset seed, default 0), data_root.
+    test_samples_per_class, seed (dataset seed, default 0), data_root, imagenet_root.
     """
     name, seed = spec["name"], int(spec.get("seed", 0))
     root = Path(spec.get("data_root", "data"))
     loaders = {"splitmnist": _load_mnist, "mnist_classil3": _load_mnist, "cifar100": _load_cifar100,
-               "news20": _load_news20}
+               "news20": _load_news20, "imagenet100": lambda r: _load_imagenet100(Path(spec["imagenet_root"]))}
     if name == "cora":
         raw = _load_cora(root, seed)
     elif name in loaders:
