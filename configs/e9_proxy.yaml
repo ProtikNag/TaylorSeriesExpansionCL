@@ -1,0 +1,13 @@
+# E9 ImageNet-100 PROXY (Tiny-ImageNet, pretrained timm ViT-S/16): {ER,SER,DER,EWC,SR} +- HTCL-L2,
+# Domain-IL. The proxy's imagenet_root holds PROXY.txt, so every run is labelled proxy=True and these
+# numbers validate the ViT code path only -- they are not the paper's ImageNet-100 results.
+experiment: e9_proxy
+orders: 20
+_hp:
+  imagenet100_proxy: &imagenet100_proxy {name: imagenet100, imagenet_root: data/imagenet100_proxy, lr: 0.001, batch_size: 32, epochs: 5, buffer_size: 500, samples_per_class: null}
+_htcl: &htcl {k: 2}
+blocks:
+  - datasets: [*imagenet100_proxy]
+    methods:
+      - {sweep: {name: [er, ser, der, ewc, sr]}}
+      - {htcl: {k: 2, levels: 2}, sweep: {name: [er, ser, der, ewc, sr]}}
