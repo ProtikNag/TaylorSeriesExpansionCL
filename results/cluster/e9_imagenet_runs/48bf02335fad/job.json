@@ -1,0 +1,40 @@
+{
+  "experiment": "e9_imagenet",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "imagenet100",
+    "imagenet_root": "data/imagenet100",
+    "lr": 0.001,
+    "batch_size": 32,
+    "epochs": 5,
+    "buffer_size": 500,
+    "samples_per_class": null,
+    "num_tasks": 10
+  },
+  "method": {
+    "alpha": 0.5,
+    "beta": 0.0,
+    "name": "der"
+  },
+  "order": [
+    7,
+    8,
+    1,
+    5,
+    3,
+    4,
+    2,
+    0,
+    9,
+    6
+  ],
+  "order_index": 0,
+  "seed": 0,
+  "job_id": "48bf02335fad",
+  "dataset_label": "imagenet100",
+  "method_label": "der"
+}
