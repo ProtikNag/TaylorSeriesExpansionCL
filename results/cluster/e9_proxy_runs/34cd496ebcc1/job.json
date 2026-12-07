@@ -1,0 +1,41 @@
+{
+  "experiment": "e9_proxy",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "imagenet100",
+    "imagenet_root": "data/imagenet100_proxy",
+    "lr": 0.001,
+    "batch_size": 32,
+    "epochs": 5,
+    "buffer_size": 500,
+    "samples_per_class": null,
+    "num_tasks": 10
+  },
+  "method": {
+    "alpha": 0.2,
+    "beta": 1.0,
+    "gamma": 0.2,
+    "name": "ser"
+  },
+  "order": [
+    3,
+    9,
+    2,
+    6,
+    8,
+    7,
+    4,
+    0,
+    1,
+    5
+  ],
+  "order_index": 15,
+  "seed": 0,
+  "job_id": "34cd496ebcc1",
+  "dataset_label": "imagenet100|proxy=True",
+  "method_label": "ser"
+}
