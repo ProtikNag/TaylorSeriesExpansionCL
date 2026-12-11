@@ -4,6 +4,8 @@ Collected on 2026-12-01 while rewriting Section IV (Experiments) and reviewing i
 (TNNLS referee, prose editor, fact-checker, fresh associate editor). Final scores for Section IV as written:
 writing/argument about 8 to 8.5/10; overall acceptance-readiness 6.5/10, limited by the missing experiments in A.
 
+Full-paper TNNLS self-review (2026-12-02), with its own action list: `reviews/TNNLS_SELF_REVIEW.md`.
+
 ## A. Decisions and experiments (block a 9/10)
 
 1. **Validation data as memory.** The merge search scores candidates on the validation split of every seen task
@@ -143,3 +145,9 @@ writing/argument about 8 to 8.5/10; overall acceptance-readiness 6.5/10, limited
 
 Make the repository private; create an anonymized code repository (as for TMLR) without `paper/`, `reviews/`,
 `example/`; run `scripts/check_anonymity.sh`; thorough review.
+
+## TNNLS submission rules (2026-12-10)
+- [ ] AI-text disclosure: TNNLS requires any AI-generated text to be disclosed in the Acknowledgment and the AI system cited in the sections that use it. Author decision pending; placeholder comment sits after the conclusion in tnnls_main.tex.
+- [ ] Anonymous code repository: the abstract still links the identifying GitHub repo (kept on purpose for now). Swap it for the anonymized repo URL before submission.
+- [ ] Remove every co-author comment (`\kr{...}`) from the sources before submission; the check runs when Protik asks.
+- [ ] Paste the TNNLS Double-Anonymous Review Policy text (cis.ieee.org refuses automated fetches) and re-check the manuscript against it.

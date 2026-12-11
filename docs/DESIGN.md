@@ -27,7 +27,7 @@ configs/            # one YAML per experiment
 experiments/        # standalone scripts (loss landscape)
 figures/            # one script per paper figure (TMLR acviz kit), FIGURE_STYLE.md
 report/             # acviz.py, paperfig.py, dashboard builder + verifier, manifest.json
-scripts/            # Slurm/cloud launchers, anonymity check
+scripts/            # data preparation (ImageNet-100 and its proxy), Slurm/cloud launchers, anonymity check
 tests/test_core.py  # one runnable check per non-trivial piece of logic
 ```
 
@@ -191,11 +191,14 @@ The replay buffer is `buffer.ReservoirBuffer(capacity_in_samples)`. It stores (x
 | cifar100 | 100 | 10 (5/20 for storyline) | 10 | ResNet-18 (3×3 stem, no maxpool) | 0.1 | 32 | 10 | 500 |
 | news20 | 20 | 5 | 4 | MLP 20000→1024→512→C, TF-IDF fit on train only, headers/footers/quotes removed | 1e-3 | 32 | 10 | 100 |
 | cora | 7 | 3 | 3/2/2 | 2-layer GCN on the full graph, task = node mask, stratified 80/20 node split | 0.01 | full | 10 | 50 |
+| imagenet100 | 100 | 10 | 10 | timm ViT-S/16 pretrained | 1e-3 | 32 | 5 | 500 |
 | mnist_classil3 | 10 | 3 | {0,1,2},{3,4,5},{6..9} | MLP | 0.01 | 64 | 10 | 50 |
+
+For local validation, `imagenet100` can point at a proxy ImageFolder built from Tiny-ImageNet (100 classes, upsampled to 224). Proxy runs are labelled as such everywhere.
 
 Data notes:
 - Class-to-task assignment is a seeded shuffle for every dataset except `mnist_classil3` (fixed groups). SplitMNIST pairs are therefore not the consecutive digits the paper mentions; only the pairing differs, since orders are permuted anyway.
-- MNIST and CIFAR-100 are normalised with their channel statistics; CIFAR-100 train items get crop (pad 4) and horizontal flip. Validation and test use the plain transforms.
+- MNIST and CIFAR-100 are normalised with their channel statistics; CIFAR-100 train items get crop (pad 4) and horizontal flip. ImageNet-100 uses timm's transforms from the `vit_small_patch16_224` pretrained config (mean = std = 0.5, bicubic, crop 0.9). Validation and test use the plain transforms.
 - Cora items are node indices; the GCN holds the full graph (non-persistent buffers) and returns the requested rows, so every step propagates over the whole graph. `batch_size: full` means one batch per task.
 - A shuffled loader holding more than one batch drops its incomplete trailing batch (a batch of 2–4 samples blows up BatchNorm at the SplitMNIST ResNet's 1×1 spatial size; reshuffling each epoch still visits every sample). A dataset of at most one batch is kept whole.
 
@@ -208,5 +211,6 @@ python -m htcl.run status configs/e1_main.yaml [overrides]
 python -m htcl.aggregate  configs/e1_main.yaml [overrides]   # runs/<exp>/summary.{csv,json}
 ```
 
-Overrides change the experiment's run directory suffix (e.g. `runs/e1_main__spc50/`, `__spc10_o2_ep1`), so reduced runs never mix with full runs. `--samples-per-class` also caps the test set unless the config sets `test_samples_per_class`. `--runs-root DIR` moves the experiment directories under DIR (smoke runs use `runs/_smoke`). `run` and `status` re-plan deterministically and rewrite `jobs.jsonl`; `--job N` indexes it (0-based, for array jobs); `--filter key=value` (repeatable, ANDed) matches a dotted dataset/method field by full name or suffix (`num_tasks=5`, `htcl.levels=2`), with `method`/`dataset` meaning their names and `htcl=True|False`. Under `--all` a failing job is reported and the rest continue. `--max-steps N` stops each job after N steps, leaving its checkpoint (resume testing).
+Overrides change the experiment's run directory suffix (e.g. `runs/e1_main__spc50/`, `__spc10_o2_ep1`), so reduced runs never mix with full runs. `--samples-per-class` also caps the test set unless the config sets `test_samples_per_class`. `--runs-root DIR` moves the experiment directories under DIR (smoke runs use `runs/_smoke`). `run` and `status` re-plan deterministically and rewrite `jobs.jsonl`; `--job N` indexes it (0-based, for array jobs); `--filter key=value` (repeatable, ANDed) matches a dotted dataset/method field by full name or suffix (`num_tasks=5`, `htcl.levels=2`), with `method`/`dataset` meaning their names and `htcl=True|False`. Under `--all` a failing job is reported and the rest continue. `--max-steps N` stops each job after N steps, leaving its checkpoint (resume testing). An `imagenet_root` containing `PROXY.txt` (written by `scripts/make_imagenet100_proxy.py`) adds `proxy=True` to the dataset label.
+
 **Config schema.** `experiment`, `orders`, optional `orders_seed`, and either `datasets` + `methods` (cartesian product) or `blocks: [{datasets, methods}, …]`. A dataset entry needs `name, lr, batch_size, epochs, buffer_size` (defaults: scenario domain, seed 0, momentum 0.9, weight_decay 1e-4, data_root data, num_tasks per dataset). A method entry is `{name, <method keys>, htcl: {…}}` or `{name, repeats: n}`. Any entry may carry `sweep: {dotted.key: [values]}`, expanded as a cartesian product. Keys starting with `_` (YAML anchors for shared hyperparameters) are ignored. Labels in summaries are the dataset name plus swept keys (and `scenario=class`), and the method name plus its as-written keys.

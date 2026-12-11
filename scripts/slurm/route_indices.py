@@ -2,7 +2,7 @@
 """Split a planned experiment's job indices into CPU-class and GPU-class array lists.
 
 One `--job N` index equals line N (0-based) of the plan, so the lists printed here feed
-straight into `sbatch --array=...`. GPU-class = CIFAR-100 (heavy);
+straight into `sbatch --array=...`. GPU-class = CIFAR-100 / ImageNet datasets (heavy);
 everything else (SplitMNIST, 20 Newsgroups, Cora) is light enough for CPU nodes. Aliased
 canonical duplicates (group-schedule HTCL only) are dropped, since the runner skips them.
 
@@ -21,7 +21,7 @@ import yaml
 
 from htcl.run import write_plan
 
-GPU_KEYS = ("cifar100",)
+GPU_KEYS = ("cifar100", "imagenet")
 
 
 def compress(indices: list[int]) -> str:
@@ -63,7 +63,7 @@ def main() -> None:
     print(f"# total={len(jobs)} runnable={len(cpu) + len(gpu)} aliased(skipped)={alias}")
     print(f"# CPU-class jobs (SplitMNIST/20NG/Cora): {len(cpu)}")
     print(f"CPU_ARRAY={compress(cpu)}")
-    print(f"# GPU-class jobs (CIFAR-100): {len(gpu)}")
+    print(f"# GPU-class jobs (CIFAR-100/ImageNet): {len(gpu)}")
     print(f"GPU_ARRAY={compress(gpu)}")
 
 

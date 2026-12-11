@@ -53,3 +53,6 @@ _dualnet_probe.py
 scripts/slurm/_*.py
 scripts/slurm/_*.sbatch
 configs/_ng_*.yaml
+paper/tnnls_manuscript.pdf
+paper/tnnls_supplementary.pdf
+paper/tnnls_main.ptc

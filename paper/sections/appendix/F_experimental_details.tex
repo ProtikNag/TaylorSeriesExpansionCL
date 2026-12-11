@@ -6,7 +6,7 @@ We now return to the experiments of Section~\ref{sec:results}. This appendix giv
 \subsection{Datasets, Architectures and Hyperparameters}
 \label{sec:detailed_setup}
 
-\textbf{Datasets.} Table~\ref{tab:dataset_setup} lists the benchmarks. Every task is a disjoint subset of the classes, assigned by a fixed random permutation of the classes. All benchmarks except \imagenet follow the domain-incremental protocol, so each task's labels are mapped to $\{0, \ldots, C-1\}$, the tasks share one output head of size $C$, and no task identity is given at test time. Each task holds out $10\%$ of its training data for validation, which serves model selection only. On \cora, the nodes of each class are split 80/20 into training and test nodes, stratified by class.
+\textbf{Datasets.} Table~\ref{tab:dataset_setup} lists the benchmarks. Every task is a disjoint subset of the classes, assigned by a fixed random permutation of the classes. All benchmarks follow the domain-incremental protocol, so each task's labels are mapped to $\{0, \ldots, C-1\}$, the tasks share one output head of size $C$, and no task identity is given at test time. Each task holds out $10\%$ of its training data for validation, which serves model selection only. On \cora, the nodes of each class are split 80/20 into training and test nodes, stratified by class.
 
 \begin{table}[!htbp]
 \centering
@@ -49,7 +49,7 @@ We now return to the experiments of Section~\ref{sec:results}. This appendix giv
 \end{tabularx}
 \end{table*}
 
-\textbf{Training.} Table~\ref{tab:hyperparams} lists the training hyperparameters. Every learner uses SGD with momentum $0.9$ and a fresh optimizer for each task (the \imagenet setting of Appendix~\ref{app:large-scale} differs), and each base learner uses the same hyperparameters alone and inside \htcl. Split \cifar training images are augmented with random crops (padding 4) and horizontal flips. Replay buffers are filled by reservoir sampling, except for \iCaRL, which selects its exemplars by herding. Each learner otherwise keeps its published settings: \DER weighs its logit-replay term by $\alpha = 0.5$. \SER uses $\alpha = \gamma = 0.5$ on \cifar and $0.2$ elsewhere. \EWC estimates its Fisher matrix on 512 samples and weighs its penalty by $\lambda_{\text{EWC}} = 400$, or $10$ on \cifar, where larger values diverge at the learning rate of $0.1$. \SR regularizes the spectral norm of each layer with weight $10^{-4}$ (one power iteration). \DualNet trains its slow learner with a Barlow Twins loss (weight $0.005$, one step per batch, feature dropout $0.2$) and clips gradients at norm 1 on \cifar. On \cifar, \SER also forwards the current and the replayed batch separately. Its buffer there is a small minority of many old classes, and a joint forward lets batch normalization normalize the old samples with the statistics of the current batch.
+\textbf{Training.} Table~\ref{tab:hyperparams} lists the training hyperparameters. Every learner uses SGD with momentum $0.9$ and a fresh optimizer for each task, and each base learner uses the same hyperparameters alone and inside \htcl. Split \cifar training images are augmented with random crops (padding 4) and horizontal flips. Replay buffers are filled by reservoir sampling, except for \iCaRL, which selects its exemplars by herding. Each learner otherwise keeps its published settings: \DER weighs its logit-replay term by $\alpha = 0.5$. \SER uses $\alpha = \gamma = 0.5$ on \cifar and $0.2$ elsewhere. \EWC estimates its Fisher matrix on 512 samples and weighs its penalty by $\lambda_{\text{EWC}} = 400$, or $10$ on \cifar, where larger values diverge at the learning rate of $0.1$. \SR regularizes the spectral norm of each layer with weight $10^{-4}$ (one power iteration). \DualNet trains its slow learner with a Barlow Twins loss (weight $0.005$, one step per batch, feature dropout $0.2$) and clips gradients at norm 1 on \cifar. On \cifar, \SER also forwards the current and the replayed batch separately. Its buffer there is a small minority of many old classes, and a joint forward lets batch normalization normalize the old samples with the statistics of the current batch.
 
 \begin{table}[!htbp]
 \centering
@@ -79,7 +79,7 @@ Weight decay & $10^{-4}$ & $10^{-4}$ & $10^{-4}$ & $10^{-4}$ & $10^{-4}$ \\
 
 \begin{table}[!htbp]
 \centering
-\caption{Median paired change in final accuracy (points, \htcl minus baseline, over order classes) and Holm-corrected Wilcoxon $p$-value per base learner and benchmark. \SER on \cifar has 19 classes; \cora is not tested.}
+\caption{Median paired change in final accuracy (points, \htcl minus baseline, over order classes) and Holm-corrected Wilcoxon $p$-value per base learner and benchmark. \SER on \cifar has 19 classes; \cora is not tested. A median over order classes differs slightly from the mean change in Table~\ref{tab:mean-std}.}
 \label{tab:significance}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -92,23 +92,13 @@ All gains on \cifar are significant, and so are all changes on \newsgroups excep
 \label{app:fo-diloco}
 \label{app:federated}
 
-Fig.~\ref{fig:merge-rules} averages the merge-rule comparison of Section~\ref{sec:exp-merge} over five base learners. Table~\ref{tab:merge-rules-full} gives the result for each learner. \iCaRL and \DualNet were run with the Taylor step, \FedAvg and \FedProx only, and the other five learners with every rule. The first-order rule is~\eqref{eq:hier_update-main} with the curvature set to zero,
+Fig.~\ref{fig:merge-rules} averages the merge-rule comparison of Section~\ref{sec:exp-merge} over five base learners, and Table~\ref{tab:merge-rules-full} gives the result for each learner. \iCaRL and \DualNet were run with the Taylor step, \FedAvg and \FedProx only, and the other five learners with every rule. The first-order rule is~\eqref{eq:hier_update-main} with the curvature set to zero,
 \begin{equation}
 \label{eq:firstorder}
-\whT{1}{t} = \whT{1}{t-1} + \Dd^{(t)} - \frac{1}{\reg}\gT{t-1},
+\whT{1}{s} = \whT{1}{s-1} + \Dd^{(s)} - \frac{1}{\reg}\gT{s-1},
 \end{equation}
-which keeps the pull toward the local model and the gradient correction but treats every direction alike. Every rule uses the same group schedule, order search, replay memory and step-size search, so the columns differ only in the merge.
+which keeps the pull toward the local model and the gradient correction but treats every direction alike. Every rule uses the same group schedule, order search and replay memory. The Taylor and first-order steps also search their step size on validation data, while \FedAvg, \FedProx and \DiLoCo apply their update as is.
 
-\begin{table}[!htbp]
-\centering
-\caption{Final accuracy (\%) on \splitmnist of each base learner under each merge rule, with the standard deviation across 20 task orders in parentheses. \colhead{Baseline} is the base learner alone; -- marks rules that were not run.}
-\label{tab:merge-rules-full}
-\scriptsize
-\setlength{\tabcolsep}{2.2pt}
-\resizebox{\columnwidth}{!}{\input{tables/merge_rules}}
-\end{table}
-
-\textbf{Per-learner results.} Among the rules each learner ran, the Taylor step gives the highest accuracy for six of the seven learners. The first-order step comes within a point of it for every learner that ran both and leads only for \SR, by $0.3$ points. The federated rules are the least stable across learners. \FedAvg lifts \ER to $89.2\%$ but drops \SER to $69.3\%$, and \DiLoCo comes within a point of the Taylor step for the two regularization learners but ends nine points below the baseline for \DER. \SER and \iCaRL are the two learners for which no merge beats the base learner on this benchmark. Both already retain well on \splitmnist, which agrees with Section~\ref{sec:exp-memory}, where \htcl adds least to learners that forget little on their own.
 
 \subsection{Group Size and Compute}
 \label{app:break-even-point}
@@ -118,67 +108,16 @@ Appendix~\ref{app:proof_tradeoff} predicts that each step in group size multipli
     \rho(\gsize \to \gsize{+}1) = \frac{\mathrm{acc}(\gsize{+}1) - \mathrm{acc}(\gsize)}{\log_{10} \mathrm{time}(\gsize{+}1) - \log_{10} \mathrm{time}(\gsize)},
     \label{eq:break_even_metric}
 \end{equation}
-where $\mathrm{acc}$ and $\mathrm{time}$ are the final accuracy and the wall-clock time per order, averaged over \ER, \SER and \DER.
+where $\mathrm{acc}$ is the final accuracy and $\mathrm{time}$ the wall-clock time per order relative to the same learner alone, which removes the eightfold gap between the baseline time of \EWC and that of the other learners. Accuracy is the arithmetic and relative time the geometric mean over the five learners of Table~\ref{tab:ablation-k-levels}, and we write $\gsize = 0$ for the base learner. \EWC and \SR were not run at $\gsize = 2$ in this sweep, so their $\gsize = 2$ points are the identical $\nlev = 2$ runs of the depth sweep.
 
 \begin{figure}[!t]
   \centering
   \includegraphics[width=\columnwidth]{figures/appendix/knee.pdf}
-  \caption{Group size on \newsgroups for \ER, \SER and \DER. Top: final accuracy, averaged over 20 task orders. Bottom: wall-clock time per order relative to the same learner alone.}
+  \caption{Group size $\gsize$ on \newsgroups ($\nlev = 2$) for five base learners, one training seed. Top: final accuracy, averaged over 20 task orders. Bottom: wall-clock time per order relative to the same learner alone (log scale). \EWC and \SR at $\gsize = 2$ are the $\nlev = 2$ runs of the depth sweep.}
     \label{fig:break-even-point}
 \end{figure}
 
-\textbf{Where the returns end.} Fig.~\ref{fig:break-even-point} shows the turn. Moving from the base learner to $\gsize = 1$ gains $18.8$ points of accuracy per decade of compute, and moving to $\gsize = 2$ gains $4.0$. Beyond that the return is zero, with $\rho = -0.01$ from $\gsize = 2$ to $3$ and $-0.06$ from $3$ to $4$, while the time per order grows to 5--6 times that of the base learner at $\gsize = 3$ and to 16--21 times at $\gsize = 4$. Most of the benefit comes from the consolidation itself. Setting $\gsize = 2$ adds the order search at a modest cost, and larger groups add only cost. We therefore use $\gsize = 2$ throughout.
-
-\subsection{Experiments on Large Scale Dataset: \imagenet with ViT Architecture}
-\label{app:large-scale}
-
-To stress \htcl beyond small-scale benchmarks, we evaluate on a 100-class ImageNet subset (10 sequential tasks, 10 classes per task) with a ViT-S/16 backbone. Both domain-incremental and class-incremental protocols are reported, with $\gsize = 2$, $\nlev = 2$, and 200 task permutations per setting. Training matches the prior protocol (5 epochs per task, AdamW, batch 32, replay buffer 500). Results appear in Table~\ref{tab:imagenet100}.
-
-\begin{table}[!htbp]
-\centering
-\caption{\imagenet with ViT-S/16, $\gsize = 2$, $\nlev = 2$, 200 task permutations per setting. Accuracy, standard deviation, and forgetting are reported in \%. Arrows mark the direction of change versus the standalone baseline. Best result per metric within each baseline group is bolded.}
-\label{tab:imagenet100}
-\small
-\setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.05}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{l ccc ccc}
-\toprule
-& \multicolumn{3}{c}{Domain-IL} & \multicolumn{3}{c}{Class-IL} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7}
-Method & Acc & Std & Forget & Acc & Std & Forget \\
-\midrule
-\ER                       & 55.6              & 1.8              & 43.9              & 31.4              & 3.5              & 61.7 \\
-\ER + \htclL{2}             & \best{60.3} \up & \best{1.4} \dn & \best{34.7} \dn & \best{37.2} \up & \best{2.8} \dn & \best{52.6} \dn \\
-\midrule
-\SER                      & 57.3              & 1.9              & 41.8              & 33.2              & 3.2              & 59.8 \\
-\SER + \htclL{2}            & \best{62.7} \up & \best{1.5} \dn & \best{32.6} \dn & \best{39.4} \up & \best{2.5} \dn & \best{50.7} \dn \\
-\midrule
-\DER                      & 56.9              & 1.7              & 42.4              & 32.1              & 3.3              & 60.9 \\
-\DER + \htclL{2}            & \best{61.6} \up & \best{1.5} \dn & \best{33.2} \dn & \best{38.3} \up & \best{2.6} \dn & \best{51.9} \dn \\
-\midrule
-\EWC                      & 36.4              & 3.9              & 52.6              & 12.7              & 5.4              & 71.2 \\
-\EWC + \htclL{2}            & \best{42.8} \up & \best{3.0} \dn & \best{43.7} \dn & \best{20.8} \up & \best{4.4} \dn & \best{59.7} \dn \\
-\midrule
-\SR                       & 45.7              & 2.8              & 48.9              & 17.6              & 4.7              & 66.8 \\
-\SR + \htclL{2}             & \best{51.3} \up & \best{2.2} \dn & \best{39.8} \dn & \best{24.7} \up & \best{3.8} \dn & \best{55.6} \dn \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\htclL{2} improves accuracy and reduces both standard deviation and forgetting across every baseline in both settings, with the largest absolute accuracy gains on the regularization-based methods (\EWC, \SR) where the diagonal Hessian compensates for weak intrinsic retention. The class-incremental setting is uniformly harder, but the relative gains from curvature-aware consolidation are preserved.
-
-\subsection{Replay Memory and Final Accuracy}
-\label{app:small-buffer}
-
-\begin{figure}[!t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/appendix/buffer.pdf}
-  \caption{Final accuracy against the size of the replay buffer for \ER, \SER and \DER, alone and with \htcl. Bands span $\pm$ one standard deviation across task orders. The numbers above each panel give the change in accuracy with \htcl at the smallest and the largest buffer.}
-    \label{fig:memory}
-\end{figure}
-
-This subsection asks whether the lower forgetting of Fig.~\ref{fig:buffer-forgetting} turns into higher final accuracy. Fig.~\ref{fig:memory} shows that it does where memory is scarce. On \splitmnist the gain of \ER and \DER is largest at 30 samples, about nine points, and vanishes at 500, where replay alone already retains the earlier tasks. At small sizes \htcl is worth about a doubling of the buffer for \ER. \ER with \htcl and 50 samples reaches $91.0\%$, above \ER alone with 100 samples ($89.9\%$), although \htcl also keeps validation data from earlier tasks, which a plain buffer comparison does not count. On \cifar the gain holds at every size. For \ER it grows with the buffer, from $7.7$ points at 50 samples to $13.3$ at 1000, while for \SER and \DER it stays between $4.6$ and $8.6$ points. \SER on \splitmnist is the one case where \htcl lowers accuracy at every buffer size, in line with Section~\ref{sec:exp-memory}.
+\textbf{Where the returns end.} Fig.~\ref{fig:break-even-point} shows the turn. Moving from the base learner to $\gsize = 1$ gains $5.0$ points at $1.5$ times the time ($\rho = 27.1$ points per decade of compute), and moving on to $\gsize = 2$ gains $0.3$ points for another factor of $1.4$ ($\rho = 2.2$). Beyond that the return vanishes, with $\rho = 0.1$ from $\gsize = 2$ to $3$ and $-0.4$ from $3$ to $4$, while the time per order grows to 5--6 times that of the base learner at $\gsize = 3$ and to 16--21 times at $\gsize = 4$. Most of the benefit comes from the consolidation itself, and groups larger than two add only cost. We use $\gsize = 2$, the smallest group in which an order can be searched, and the sweep shows that no larger group repays its cost.
 
 \subsection{Computational Overhead}
 \label{app:overhead}

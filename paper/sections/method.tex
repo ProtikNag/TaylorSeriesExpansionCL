@@ -1,157 +1,156 @@
 \section{Proposed Method}
 \label{sec:method}
 
-\subsection{Problem Formulation}
-\label{sec:problem_formulation}
-
-\textbf{Task sequence.} A continual learner meets $\ntasks$ tasks $\tsk_1, \ldots, \tsk_\ntasks$ one at a time. Each task $\tsk_i$ comes with a dataset $\D_i$, split into training, validation and test data. The tasks arrive in an order $\perm$, a permutation of $\{1, \ldots, \ntasks\}$, as $\tsk_{\perm(1)}, \ldots, \tsk_{\perm(\ntasks)}$, and $\permset$ denotes the set of all $\ntasks!$ orders. The learner trains a network with weights $\w \in \R^\pdim$ on each task as it arrives. Many learners also keep a replay buffer $\replaybuf$ of $N$ samples from earlier tasks and train on it alongside the new task.
-
-\textbf{Objective.} After the last task, the network should perform well on all of them, a goal usually formalized as minimizing the cumulative loss~\cite{parisi2019continual}
-\begin{equation}
-    \label{eq:standCL}
-    \J(\w) := \sum_{i=1}^{\ntasks} \loss(\w, \D_i),
-\end{equation}
-where $\loss(\w, \D)$ is the mean cross-entropy of the network with weights $\w$ on the training samples of a dataset $\D$. The sum in~\eqref{eq:standCL} does not depend on the order of its terms, so its minimizers are the same for every order. A continual learner, however, cannot minimize~\eqref{eq:standCL} directly. It sees one task at a time, and training on each new task moves weights on which earlier tasks rely. The weights it ends with therefore depend on the order in which the tasks arrived, and we write $\w^{(\perm)}$ for its final weights under the order $\perm$.
-
-\textbf{Task-order sensitivity.} This dependence is large in practice. Popular learners differ by many points of accuracy across orders of the same tasks (Fig.~\ref{fig:new-cl-goal}). The learner does not choose the order, so we model it as random and, with no reason to favor one order over another, uniform on $\permset$. Let $\Acc_j(\w)$ be the test accuracy of $\w$ on task $\tsk_j$ and $\bar{\Acc}(\w)$ its mean over tasks. We judge a learner by its expected accuracy over orders and by its order spread, the variation of each task's accuracy across orders,
-\begin{equation}
-    \label{eq:tiCL}
-    \E_{\perm \sim \mathcal{U}(\permset)}\!\left[\bar{\Acc}\bigl(\w^{(\perm)}\bigr)\right] \quad\text{and}\quad \frac{1}{\ntasks}\sum_{j=1}^{\ntasks} \operatorname{sd}_{\perm}\!\left[\Acc_j\bigl(\w^{(\perm)}\bigr)\right],
-\end{equation}
-where $\operatorname{sd}_{\perm}$ is the standard deviation over orders. We measure the spread per task because a mean over tasks can hide a loss on one task behind a gain on another. Section~\ref{sec:exp-metrics} gives the empirical estimates of both quantities. We seek a procedure that wraps an existing continual learner, the \emph{base learner} $\baselearner$, and raises its expected accuracy while lowering its order spread. It keeps the loss, regularizer and hyperparameters of that learner, and changes only where the anchors of a regularizer sit and, for learners without a buffer, their training data (Section~\ref{sec:order_search}), besides the model selection of (A3).
-
-\textbf{Assumptions.} (A1)~The learner knows during training where one task ends and the next begins, but it receives no task identity at test time. (A2)~It may hold the training data of a few consecutive tasks before updating the model used at test time. (A3)~It keeps the validation split of every task it has seen, $10\%$ held out from the task's training data, and uses it for model selection but never for training. These are labeled data from earlier tasks that the base learners do not use, about 1{,}200 samples per task on \splitmnist against a replay buffer of 50 samples in all. They reach the deployed model only through a few discrete choices per group (Sections~\ref{sec:order_search} and~\ref{sec:step_size}), and Section~\ref{sec:exp-limits} lists them as a limitation. (A4)~Training is deterministic, so the same data, seed and order give the same weights. Only Proposition~\ref{prop:invariance} needs (A4).
-
-\subsection{Overview of \htcl}
-\label{sec:htcl_framework}
-
-A learner that always trained the tasks in one fixed, good order, whatever their arrival order, would show no order spread. For the whole sequence this is out of reach. The learner never holds more than a few tasks, and even an offline learner could not try all $\ntasks!$ orders, more than 3.6 million for $\ntasks = 10$, each requiring training on the whole sequence. \htcl therefore removes the order only within small groups of consecutive tasks, by trying every order of a group and keeping the best. The order of the groups is not searched. Its effect acts mainly through the recency bias of sequential training, which favors the tasks seen last (Section~\ref{sec:exp-position}), and \htcl counters this bias in a second phase, a merge into a separate deployed model whose size is chosen on the validation data of all seen tasks.
-
-\textbf{Groups.} \htcl splits the stream into consecutive groups $\G_1, \ldots, \G_\ngroups$ of $\gsize$ tasks each, with $\ngroups = \lceil \ntasks / \gsize \rceil$ and a possibly shorter last group. We index groups by $t$, while $\ntasks$ counts tasks. Assumption (A2) lets \htcl hold a group until all its tasks have arrived and then search its orders. The deployed model is therefore updated once per group.
-
-\textbf{Two models.} Recency bias also bears on which model to deploy. Any model just trained on a group favors that group, and the search, which keeps the order that fits the group best, may sharpen this bias. Deploying that model after every group, and starting the next group from it, would carry the bias from group to group at the expense of the earlier groups. \htcl therefore separates the model the optimizer moves from the model \htcl deploys, a split between a plastic and a stable learner~\cite{arani2022learning}. The \emph{local model} $\wl$ is a transient copy of the deployed model. Each group starts it afresh, the base learner trains it on the group, and it is discarded after the merge unless the merge deploys it. Restarting it every group keeps its gap to the deployed model to one group's training. The \emph{hierarchical model} $\wh{1}$ is the deployed model. Counting the local model as level 1, it forms level 2, and its subscript leaves room for further levels (Section~\ref{sec:guarantees}). The optimizer of the base learner never updates it. It changes only through the merge after each group, which moves it toward the local model by a step size chosen on the validation data of all seen tasks.
-
-\textbf{Two phases.} Let $\whT{1}{t-1}$ be the hierarchical model after the first $t-1$ groups, with $\whT{1}{0}$ a random initialization, and let $\gpermset_t$ be the set of orders of the tasks of group $\G_t$. For each order $\gperm \in \gpermset_t$, the base learner trains a copy of $\whT{1}{t-1}$ on the tasks of $\G_t$ in that order, an operation we write $\TrainSeq_{\baselearner}$, and returns an order candidate. The order candidate with the best validation accuracy on the group becomes the local model $\wlT{t}$, and the merge then moves the hierarchical model toward it,
-\begin{align}
-    \wl^{(t,\gperm)} &= \TrainSeq_{\baselearner}\bigl(\gperm, \whT{1}{t-1}, \replaybuf\bigr), \quad \gperm \in \gpermset_t, \label{eq:local_candidate}\\
-    \wlT{t} &= \wl^{(t,\gperm^{*})}, \quad \gperm^{*} = \argmax_{\gperm \in \gpermset_t} \Eval_{\G_t}\bigl(\wl^{(t,\gperm)}\bigr), \label{eq:order_search}\\
-    \whT{1}{t} &= \mathrm{Merge}\bigl(\whT{1}{t-1}, \wlT{t}\bigr), \label{eq:merge_abstract}
-\end{align}
-where $\Eval_{\mathcal{K}}(\w)$ is the mean validation accuracy of $\w$ over the tasks in $\mathcal{K}$ under the prediction rule of the base learner (for example, nearest class mean for \iCaRL), and $\replaybuf$ is the buffer of the base learner or, if it has none, a reservoir lent by \htcl (Section~\ref{sec:order_search}). Equations~\eqref{eq:local_candidate} and~\eqref{eq:order_search} form the first phase, the order search (Section~\ref{sec:order_search}). Equation~\eqref{eq:merge_abstract} is the second, the merge, whose direction is derived in Section~\ref{sec:hierarchical_update} and whose size is chosen in Section~\ref{sec:step_size}. Fig.~\ref{fig:htcl-overview} (top) follows both phases over six tasks, and Algorithm~\ref{alg:task-ordering} lists them in full.
+\subsection{Preliminaries: The Traditional CL Objective}
+\label{sec:preliminaries}
 
 \begin{figure}[!t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/exp.pdf}
-  \caption{(Top) \htcl on six tasks in three groups, with $\gsize = 2$. Within each group both orders are trained, and the better one becomes the local model $\wlT{t}$, which is merged into the hierarchical model $\whT{1}{t}$. The formula is the full merge step, and Section~\ref{sec:step_size} chooses its size. The figure writes tasks, groups, weights and the gap $\Dd^{(t)}$ between the two models as T, $g$, $W$ and $\Delta D^{(t)}$, and calls the hierarchical models ``global models''. (Bottom) Schematic of the merge in one dimension, not to scale. The blue and orange curves sketch the losses of the earlier groups and of the new group, low near $\whT{1}{t-1}$ and $\wlT{t}$. The dash-dotted curve is the quadratic model~\eqref{eq:taylor-exp} of the merge-data loss around $\whT{1}{t-1}$. These data are dominated by the new group, so the model slopes toward it, and its minimizer is the cross. Adding the pull toward the local model gives the star, the full step.}
+  \includegraphics{figures/notation_matrix.pdf}
+  \caption{The notation for $\ntasks = 5$ tasks. Each row is one of the $\ntasks! = 120$ sequences $\perm(i)$, in lexicographic order (dots mark the rows not shown), each column a time instance $t$, and the cell in row $i$ and column $t$ holds the index $\perm(i)[t]$ of the task $\tsk(t)$ observed at that time. The rows together form the set $\permset$. The highlighted sequence $\perm(32)$ presents $\D_2, \D_3, \D_1, \D_5, \D_4$ in this order, and its filled cell $\perm(32)[2] = 3$ means that the learner observes $\D_3$ at $t = 2$.}
+  \label{fig:notation}
+\end{figure}
+
+We define $t = 1, 2, \ldots, \ntasks$ to be the time instances at which tasks are observed, and $\tsk(t)$ the task observed at time $t$. In a specific experimental setup, these tasks arrive according to a permutation (or sequence). The $\ntasks$ tasks generates $\ntasks!$ such sequences, which we index by $i = 1, 2, \ldots, \ntasks!$. The $i$-th sequence $\perm(i) = \bigl(\tsk(1), \tsk(2), \ldots, \tsk(\ntasks)\bigr)$ lists the tasks in the order in which they arrive, $\perm(i)[t]$ denotes the index of the task encountered at time $t$, and $\permset = \{\perm(1), \perm(2), \ldots, \perm(\ntasks!)\}$ is the set of all sequences. Consequently, the dataset observed at time $t$ of the $i$-th sequence is denoted as $\D_{\perm(i)[t]}$, and each dataset is split into training, validation and test data. For example, with $\ntasks = 5$ tasks indexed 1 to 5, the sequence that presents tasks 2, 3, 1, 5 and 4 in this order has $\perm(i)[1] = 2$, $\perm(i)[2] = 3$, and so on up to $\perm(i)[5] = 4$, so the learner sees $\D_2$ first and $\D_4$ last (Fig.~\ref{fig:notation}). In a real-world scenario, one typically utilizes a CL learner consisting of a parametric model (a neural network for the purposes of this paper) parameterized by $\w \in \R^\pdim$ to learn this set of tasks such that, whenever a new task $\tsk(t)$ arrives, the learner does not forget previously learned tasks while learning to perform the new task. Many learners also keep a replay buffer $\replaybuf$ of $N$ samples from earlier tasks and train on it alongside the new task.
+
+\textbf{The classical goal of a CL learner} is to train a single set of parameters $\w$ given the sequence $\perm(i)$ using a cumulative loss $\J$ (also called the forgetting loss in CL) to achieve the following objective
+\begin{equation}
+    \label{eq:standCL}
+    \min_{\w} \Bigl\{ \J_{\perm(i)}(\w) := \sum_{t=1}^{\ntasks} \loss\bigl(\w, \D_{\perm(i)[t]}\bigr) \Bigr\},
+\end{equation}
+where $\J_{\perm(i)}$ is the loss after the sequence $\perm(i)$ and $\loss(\w, \D)$ is the loss of the model with parameters $\w$ on the dataset $\D$ of a specific task, in our experiments the mean cross-entropy on its training samples. After repeated updates, the learner seeks to attain $\w^{*}$ that minimizes $\J_{\perm(i)}(\w)$, which we write $\w^{*}_{\perm(i)}$. If the task order is shuffled, $\perm(1) \neq \perm(2)$, the learner may yield a completely different solution to~\eqref{eq:standCL}. Importantly, this results in significant discrepancies between $\J_{\perm(1)}$ and $\J_{\perm(2)}$ at the solutions the learner reaches,
+\begin{equation}
+    \label{eq:curse}
+    \J_{\perm(1)}\bigl(\w^{*}_{\perm(1)}\bigr) \neq \J_{\perm(2)}\bigl(\w^{*}_{\perm(2)}\bigr).
+\end{equation}
+This leads to a phenomenon we describe as \emph{``the curse of task ordering''}. Empirical evidence supports this observation (Fig.~\ref{fig:new-cl-goal} and Appendix~\ref{app: task-order-impact}): for two distinct permutations $\perm(1)$ and $\perm(2)$, the final performance can vary drastically. Therefore, we seek to develop a new task-order invariant objective. 
+
+\subsection{Problem Formulation: A New Objective}
+\label{sec:problem_formulation}
+
+In the presence of random task orders, it is desirable that $\w^{*}$ is order (permutation) invariant. Each element $\perm(i) \in \permset$ is a complete ordering of the $\ntasks$ tasks and represents a sequence in which every task appears exactly once. Mathematically, we want to minimize the \textbf{expected value} of the loss over all possible task permutations,
+\begin{equation}
+    \label{eq:newobj}
+    \J^{*}(\w^{*}) = \min_{\w}\; \E_{\perm(i) \sim \permset}\bigl[\J_{\perm(i)}(\w)\bigr].
+\end{equation}
+In particular, we seek to solve~\eqref{eq:newobj} and construct an algorithm that yields stable and higher performance regardless of the task order. We measure both properties with accuracy on test data. Let $\Acc_j(\w)$ be the test accuracy of the model $\w$ on task $j$ and $\bar{\Acc}(\w)$ its mean over the $\ntasks$ tasks. A good algorithm raises the expected accuracy over sequences and lowers the order spread, the variation of each task's accuracy across sequences,
+\begin{align}
+    &\max_{\{\w^{*}_{\perm(i)}\}_{i=1}^{\ntasks!}}\; \frac{1}{\ntasks!}\sum_{i=1}^{\ntasks!} \bar{\Acc}\bigl(\w^{*}_{\perm(i)}\bigr),\nonumber\\
+    &\min_{\{\w^{*}_{\perm(i)}\}_{i=1}^{\ntasks!}}\; \frac{1}{\ntasks}\sum_{j=1}^{\ntasks} \underbrace{\sqrt{\frac{1}{\ntasks!}\sum_{i=1}^{\ntasks!}\Bigl(\Acc_j\bigl(\w^{*}_{\perm(i)}\bigr)-\mu_j\Bigr)^{2}}}_{\text{std of task $j$ over sequences}}, \label{eq:tiCL}
+\end{align}
+where $\mu_j = \frac{1}{\ntasks!}\sum_{i=1}^{\ntasks!} \Acc_j(\w^{*}_{\perm(i)})$ is the mean accuracy of task $j$ over sequences. The first quantity is the expected accuracy over uniformly random sequences, and the second is the standard deviation of a task's accuracy over sequences, averaged over tasks. Ideally, the learner reaches the same solution under every sequence, $\w^{*}_{\perm(i)} = \w^{*}$ for all $i$, and the second quantity is zero. We measure the spread per task because a mean over tasks can hide a loss on one task behind a gain on another, and Section~\ref{sec:exp-metrics} gives the empirical estimates of both quantities.
+
+\subsection{The \htcl Framework: An Overview}
+\label{sec:htcl_framework}
+
+\textbf{Intractable search and a tractable grouping strategy.} Solving~\eqref{eq:newobj} optimally requires the learner's solution under every sequence in $\permset$, so that the best one can be found. This search is not feasible,\kr{this parts talks about groups again, needs to be reexplained, either get away from the grouping ideas or say it in such a way that no one things, you need to know tasks in prior. Especially after your recent modifications. Fig 3 is perfect, need to explain all this from the notion of figure 3.} since only a set of ten tasks can produce $10! \approx 3.6 \times 10^{6}$ sequences, each requiring full training. We therefore partition the $\ntasks$ tasks into $\ngroups$ groups $\G_1, \ldots, \G_\ngroups$ of $\gsize$ consecutive tasks (where $\ntasks \approx \ngroups \cdot \gsize$), and we index the groups by $s = 1, 2, \ldots, \ngroups$ in the order in which they arrive. Then we search the orders only within each group, which for $\gsize = 2$ reduces the ten-task search to $5 \times 2! = 10$ evaluations (5 groups of 2 tasks).
+
+The grouping strategy fundamentally changes how task ordering affects the final model's performance, and it makes the model more robust to the task order. Consider $\ntasks = 6$ tasks partitioned into two groups of size $\gsize = 3$. Without grouping, the $6! = 720$ possible task orderings could yield up to $720$ different final models. With grouping, if we were to get the group to yield a single outcome, the arrival order inside a group would no longer matter. $\gsize!$ permutations of the task sequence would have generated the exact outcome and the model would be within-group order resistant. To achieve this, once the three tasks of a group have arrived, \htcl trains the model on all $3! = 6$ orders of these tasks from the same starting point and keeps the one that performs best on validation data. Whether the tasks arrive as $(1, 2, 3)$, $(2, 1, 3)$ or in any other of the six orders, \htcl trains the same six candidates and selects the best one, so all six arrival orders lead to a single outcome (Proposition~\ref{prop:invariance}). Consequently, two full sequences that groups same tasks together produce the same model. This reduces the number of distinct outcomes from $\ntasks!$ to at most $\ntasks!/(\gsize!)^{\ngroups}$, from $720$ to $720/(3!)^2 = 20$ in this example, and the cost of the search from $\bigO{\ntasks!}$ to $\bigO{\ngroups \cdot \gsize!}$. Theorem~\ref{thm:perf-bound-main} guarantees that \htcl's per-group selection meets or exceeds the expected accuracy under a uniformly random choice of intra-group orderings.
+
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/htcl_lanes.pdf}
+  \caption{\htcl on $\ntasks = 6$ tasks in $\ngroups = 2$ groups of $\gsize = 3$, with time running downward. The local model $\wl$ (amber) trains on the tasks of a group $\G_s$ one at a time, as they arrive. After the $\gsize$-th task, a copy of $\whT{1}{s-1}$ is trained on every order of the group, one row per order as in Fig.~\ref{fig:notation} (dots mark the rows not shown), and the order with the best validation accuracy on the group (amber band) becomes the local model $\wlT{s}$, \eqref{eq:local_candidate} and~\eqref{eq:order_search}. The hierarchical model $\wh{1}$ (blue) is the deployed model and changes only by consolidating $\wlT{s}$ through~\eqref{eq:merge_abstract}, the step~\eqref{eq:hier_update-main} with the step size of Section~\ref{sec:step_size}.}
   \label{fig:htcl-overview}
 \end{figure}
+
+The search within a group yields a \emph{local model} $\wl$, trained with any existing CL method, the \emph{base learner} $\baselearner$, with that method's own loss and hyperparameters, and it is discarded after each group. Objective~\eqref{eq:newobj}, however, sums the loss over all $\ntasks$ tasks, so the model we deploy must serve every group seen so far, not only the latest one. If each group simply continued training from the previous group's local model, every new group would overwrite the earlier ones. We therefore keep a second, \emph{hierarchical model} $\wh{1}$, that merges the newly trained local model of each group into itself. It is the model we deploy, the base learner never trains it, and it changes only by merging the local model after each group. Notably, to capture effects across more number of groups it is easier to introduce more steps in the hierarchy, thus capturing longer horizon dependencies between groups (Section~\ref{sec:guarantees}).
+
+\textbf{Two phases per group.} \htcl updates its two models in two phases per group. While the tasks of a new group $\G_s$ arrive, the local model trains on them following conventional CL training protocol. After the last task of the group, the first phase, the \emph{order search}, finds the best of the $\gsize!$ orders of the group and yields the local model (Section~\ref{sec:order_search}). The second phase, the \emph{merge}, consolidates this local model into the hierarchical model (Sections~\ref{sec:hierarchical_update} and~\ref{sec:step_size}). Fig.~\ref{fig:htcl-overview} illustrates both phases, and Algorithm~\ref{alg:task-ordering} lists them.
+
+\textbf{Assumptions.} \htcl relies on four assumptions. (A1)~\emph{Task boundaries.} During training the learner knows where one task ends and the next begins. At test time it receives no task identity. (A2)~\emph{Short-term memory.} \htcl keeps the training data of the current group until the group is merged, and it updates the deployed model once per group. Apart from the samples that enter the replay buffer, these data are then discarded. (A3)~\emph{Validation data.} \htcl holds out $10\%$ of the training data of every task as a validation split and keeps it for all seen tasks. It uses these samples only to choose among models, namely the order within a group and the step size of the merge, and never computes a gradient on them. (A4)~\emph{Determinism.} The same data, seed and task order give the same weights.
 
 \subsection{Phase 1: Order Search Within a Group}
 \label{sec:order_search}
 
-\textbf{Training the order candidates.} The base learner trains each order candidate in~\eqref{eq:local_candidate} with its own loss, regularizer and hyperparameters. Since \htcl holds the whole group, it could also train the tasks of the group jointly. It trains them in sequence so that each base learner keeps its own per-task protocol, including what it does at task boundaries, such as the Fisher estimate of \EWC and the exemplar selection of \iCaRL. Every candidate of a group starts from the state the base learner kept after the previous group's winner, and the candidates are trained one after another from a single random stream, so they differ in their minibatches as well as in their order. Only the anchors of a regularizer, the weights its penalty pulls toward, are reset to the common start $\whT{1}{t-1}$, with their importance weights kept, so that the penalty protects the deployed weights rather than a discarded local model.
+\textbf{Training the candidates.} Let $\whT{1}{s-1}$ be the hierarchical model after the first $s-1$ groups, with $\whT{1}{0}$ a random initialization, and let $\gpermset_s$ be the set of the $\gsize!$ orders of the tasks in $\G_s$. All candidates of a group start from the same point, namely $\whT{1}{s-1}$, the last available hierarchical model. For every order $\gperm \in \gpermset_s$, the base learner trains a copy of $\whT{1}{s-1}$ on the tasks of $\G_s$ in that order, an operation we write $\TrainSeq_{\baselearner}$,
+\begin{equation}
+    \wl^{(s,\gperm)} = \TrainSeq_{\baselearner}\bigl(\gperm, \whT{1}{s-1}, \replaybuf\bigr), \quad \gperm \in \gpermset_s, \label{eq:local_candidate}
+\end{equation}
+where $\replaybuf$ is the buffer of the base learner or, if it has none, a reservoir\kr{newly introduced terminology} lent by \htcl (described below). The candidates are trained one after another from a single random stream. \htcl trains the tasks of a candidate in sequence rather than jointly, following the traditional CL protocol, so that each base learner keeps its own per-task protocol, such as the Fisher estimate of \EWC and the exemplar selection of \iCaRL at task boundaries. 
+\kr{wait, the idea of reservoir sampling is new. why are we doing this and what is the benefit?}
+\textbf{Selection criterion.} The candidate with the best validation accuracy on the group becomes the local model,
+\begin{equation}
+    \wlT{s} = \wl^{(s,\gperm^{*})}, \quad \gperm^{*} = \argmax_{\gperm \in \gpermset_s} \Eval_{\G_s}\bigl(\wl^{(s,\gperm)}\bigr), \label{eq:order_search}
+\end{equation}
+where $\Eval_{\mathcal{K}}(\w)$ is the mean validation accuracy of $\w$ over the tasks in $\mathcal{K}$ under the prediction rule of the base learner (for example, nearest class mean for \iCaRL). \htcl thus selects the order by validation accuracy on the tasks of the group alone. 
 
-\textbf{Selection criterion.} The order is selected by validation accuracy on the tasks of the group alone. Selecting on all seen tasks would make the local model trade fit to the new group against retention of the earlier ones, and \htcl leaves that trade to the merge, which makes it explicitly on all seen tasks (Section~\ref{sec:step_size}).
+\textbf{Memory for learners without a buffer.} By design, the order search of \htcl maintains a replay buffer of $N$ samples, the size of the buffers that the replay-based learners keep. However, regularization-based learners such as \EWC and \SR do not keep any buffer, so their local model would forget the earlier groups during the search and propagate that forgetting to the hierarchical model. \htcl therefore lends these learners a reservoir of $N$ samples. The reservoir is refilled after each group by reservoir sampling~\cite{vitter1985random}. Section~\ref{sec:exp-main} compares \EWC and \SR with \ER at the same buffer.
 
-\textbf{Memory for learners without a buffer.} Without a buffer, the local model of \EWC or \SR would forget the earlier groups, and the merge would carry that forgetting into the hierarchical model. \htcl therefore lends these learners a reservoir of $N$ samples, the buffer size of the replay learners, which is appended to the training set of every task of the group. The reservoir is filled after each group by reservoir sampling, so every training sample seen so far is equally likely to be kept. This changes the training data of \EWC and \SR, and Section~\ref{sec:exp-main} therefore compares them with \ER at the same buffer.
-
-\textbf{Within-group invariance.} These choices also make the deployed model independent of the order inside a group. \htcl enumerates the orders in lexicographic order of task identifiers and breaks ties in favor of the first. It assembles the data of every later step in an order that does not depend on the arrival order, sorted by task identifier for the merge and the batch-norm statistics (Section~\ref{sec:step_size}) and in the winning order for the reservoir.
+To achieve within-group invariance, \htcl enumerates the orders in lexicographic order of task identifiers and breaks ties in favor of the first. Proposition~\ref{prop:invariance} formalizes this invariance. 
 
 \begin{proposition}[Within-group invariance]
 \label{prop:invariance}
-Under (A4), if two orders $\perm$ and $\perm'$ of the $\ntasks$ tasks differ only by reordering tasks inside groups, \htcl run with the same seed deploys the same model after every group under both orders.
+Under the assumption (A4), if two sequences $\perm(i)$ and $\perm(i')$ of the $\ntasks$ tasks differ only by reordering tasks inside groups, \htcl run with the same seed deploys the same model after every group under both orders.
 \end{proposition}
 
 \begin{proof}[Proof sketch]
-By induction over groups. Suppose that before group $t$ the hierarchical model, the state of the base learner, the reservoir and the random state coincide under $\perm$ and $\perm'$, as they do before the first group under the same seed. Group $\G_t$ holds the same tasks under both orders. Its order candidates are trained in the same sequence from the same start, the tie rule picks the same winner, the reservoir is updated in the order of that winner, and the data of the merge are assembled in the same sorted order, so every random draw and every result of group $t$ coincide as well.
+Compare the two sequences that differ only by the task positioning inside a group, one group at a time. Suppose that before group $s$, both sequences are same with the same hierarchical model, the same state of the base learner, the same replay buffer and the same random state. Group $\G_s$ holds the same tasks in the both runs, only in a different arrival order. \htcl does not use that order. Both runs train the same $\gsize!$ candidates, in the same lexicographical order and from the same state, pick the same winner and merge it in the same way, so group $s$ produces the same results in both runs. Appendix~\ref{app:invariance-proof} provides the full proof. 
 \end{proof}
 
-With $\ntasks = 10$ and $\gsize = 2$, each deployed model is thus shared by $2^5 = 32$ orders, whereas a base learner can end differently on each of them. Invariance alone does not reduce the spread caused by the order of the groups, and a fixed order inside each group would give it at no extra cost. The search adds selection, over orders and, because the candidates do not share minibatches, over training noise as well. From the same start, the chosen candidate does at least as well on the group's validation data as a candidate drawn uniformly from the $\gsize!$ trained ones, at a cost of $\gsize!$ trainings per group (Section~\ref{sec:guarantees}). This advantage belongs to the local model and reaches the deployed model only through the merge. On \newsgroups, where we vary $\gsize$, the merge alone ($\gsize = 1$) already gives most of the gain of \htcl (Section~\ref{sec:exp-ablation}), and we derive the merge next.
+We derive how to merge the local model to the hierarchical one next. 
 
 \subsection{Phase 2: Merging the Local Model}
 \label{sec:hierarchical_update}
 
-The merge moves the hierarchical model toward the local model. Averaging the two with weights set by sample counts, as \FedAvg~\cite{mcmahan2017communication} does, ignores how the move changes the loss. \htcl instead corrects the move with a quadratic model of that loss and chooses its size on the validation data of all seen tasks.
+With the local model $\wlT{s}$ identified, \htcl consolidates it into the hierarchical model $\whT{1}{s-1}$,
+\begin{equation}
+    \whT{1}{s} = \mathrm{Merge}\bigl(\whT{1}{s-1}, \wlT{s}\bigr). \label{eq:merge_abstract}
+\end{equation}
+A naive merge, such as averaging the two models as \FedAvg~\cite{mcmahan2017communication} does treats all directions in the weight space alike. However, along some directions the loss barely changes, and the model can move freely, while along other directions a small move raises the loss sharply. \htcl therefore corrects the move with a quadratic model of the loss, derived below, and chooses its step size on the validation data (Section~\ref{sec:step_size}). Let $\J(\w)$ be the cumulative loss~\eqref{eq:standCL} over the tasks seen so far, and let $\gT{s-1}$ and $\HT{s-1}$ be its gradient and Hessian at $\whT{1}{s-1}$. In practice, \htcl estimates both on the data it holds at the merge, the training data of the current group and its buffer.
 
-\textbf{Merge data.} At the merge, \htcl holds the training data of the current group and, for a replay learner, its buffer, which by then also holds samples of the current group. We call these samples the merge data $\mathcal{S}_t$ and write $\hat{\J}_t(\w) = \loss(\w, \mathcal{S}_t)$ for their mean cross-entropy, without the penalty or distillation terms of the base learner. For a replay learner, $\hat{\J}_t$ is a cumulative loss over the first $t$ groups in which each task is weighted by its share of $\mathcal{S}_t$, and the current group dominates, because the group holds many times more samples than the buffer. For a learner without a buffer, the merge data are the group alone, so the gradient and curvature of the merge use no stored samples. The lent reservoir still reaches the deployed model, through the local model and the batch-norm statistics (Section~\ref{sec:step_size}), and \htcl with such a learner stores $N$ samples that the learner alone does not.
-
-\textbf{Second-order model of the loss.} Let $\Dw$ be the step of the hierarchical model, so that $\whT{1}{t} = \whT{1}{t-1} + \Dw$. Near $\whT{1}{t-1}$, the second-order Taylor expansion of $\hat{\J}_t$ describes how the step changes the loss,
+\textbf{The merge as an optimization problem.} We seek a step $\Dw = \whT{1}{s} - \whT{1}{s-1}$ that brings the newly learned knowledge of the local model into the hierarchical model while keeping the cumulative loss low. The second-order Taylor expansion of $\J$ around $\whT{1}{s-1}$ provides exactly that. It approximates how incorporating $\Dw$ affects the cumulative loss over all previously learned tasks, serving as a proxy for the sensitivity of $\whT{1}{s-1}$ to the introduction of the new group. The Taylor expansion of $\J$ around the previous hierarchical weights $\whT{1}{s-1}$ is given as
 \begin{equation}
     \label{eq:taylor-exp}
     \begin{split}
-    \hat{\J}_t(\whT{1}{t-1} + \Dw) \approx{} & \hat{\J}_t(\whT{1}{t-1}) + {\gT{t-1}}^{\top} \Dw \\
-    & + \tfrac{1}{2} \Dw^{\top} \HT{t-1} \Dw,
+    \J(\whT{1}{s-1} + \Dw) \approx{} & \J(\whT{1}{s-1}) + {\gT{s-1}}^{\top} \Dw \\
+    & + \tfrac{1}{2} \Dw^{\top} \HT{s-1} \Dw.
     \end{split}
 \end{equation}
-where $\gT{t-1}$ and $\HT{t-1}$ are the gradient and the Hessian of $\hat{\J}_t$ at $\whT{1}{t-1}$, hence the superscript $t-1$. Unlike the expansion behind \EWC (Section~\ref{sec:related-work}), this one is taken away from a minimum, so the gradient term remains, and the curvature reflects the loss on data dominated by the new group. The expansion therefore models the loss of the step rather than penalizing forgetting.
-
-\textbf{The merge as a minimization.} Minimizing~\eqref{eq:taylor-exp} alone would give the Newton step $-(\HT{t-1})^{-1}\gT{t-1}$, which is unreliable here for two reasons. The expansion holds only near $\whT{1}{t-1}$, and the curvature is estimated from $n_F = 512$ samples (see below). The local model offers a firmer reference, since it is a point that the base learner has already brought to a low loss on the new group. We therefore add a pull toward it. With $\Dd^{(t)} = \wlT{t} - \whT{1}{t-1}$ the gap between the two models, the step minimizes
+As $\J(\whT{1}{s-1} + \Dw)$ is a good proxy of this sensitivity, we use it as a surrogate objective. However, this quadratic approximation only captures how the loss changes as we move away from $\whT{1}{s-1}$. No term in~\eqref{eq:taylor-exp} drags the weights toward the current local model $\wlT{s}$, which has mastered the new group. To incorporate the knowledge of the local model, we add a regularization term that penalizes deviation from it. Defining $\Dd^{(s)} = \wlT{s} - \whT{1}{s-1}$ as the gap between the local and hierarchical models, the full surrogate objective becomes
 \begin{equation}
     \label{eq:surrogate}
     \begin{aligned}
-    \min_{\Dw}\; & \underbrace{\hat{\J}_t(\whT{1}{t-1}) + {\gT{t-1}}^{\top} \Dw + \tfrac{1}{2} \Dw^{\top} \HT{t-1} \Dw}_{\text{quadratic model of the loss on the merge data}} \\
-    & + \underbrace{\tfrac{\reg}{2} \bigl\| \Dw - \Dd^{(t)} \bigr\|^2}_{\text{pull toward the local model}},
+    \min_{\Dw}\; & \underbrace{\J(\whT{1}{s-1}) + {\gT{s-1}}^{\top} \Dw + \tfrac{1}{2} \Dw^{\top} \HT{s-1} \Dw}_{\text{second-order Taylor expansion of } \J} \\
+    & + \underbrace{\tfrac{\reg}{2} \bigl\| \Dw - \Dd^{(s)} \bigr\|^2}_{\text{pull toward the local model}},
     \end{aligned}
 \end{equation}
-where $\reg > 0$ sets the strength of the pull. A large $\reg$ moves the hierarchical model close to the local model, and a small $\reg$ leaves the step to the quadratic model, approaching the Newton step. When $\Hreg{t-1}$ is positive definite ($\Id$ is the identity), \eqref{eq:surrogate} is strictly convex with the unique minimizer (Lemma~\ref{prop:main}, Appendix~\ref{app:update-proof})
+where $\reg > 0$ sets the strength of the pull. A large $\reg$ moves the hierarchical model close to the local model, and a small $\reg$ leaves the step to the quadratic model. When $\Hreg{s-1}$ is positive definite, \eqref{eq:surrogate} is strictly convex with the unique minimizer (Lemma~\ref{prop:main}, Appendix~\ref{app:update-proof})
 \begin{equation}
     \label{eq:deltaW-main}
-    \Dw^{*} = \left(\Hreg{t-1}\right)^{-1}\!\left(\reg \, \Dd^{(t)} - \gT{t-1}\right),
+    \Dw^{*} = \left(\Hreg{s-1}\right)^{-1}\!\left(\reg \, \Dd^{(s)} - \gT{s-1}\right),
 \end{equation}
-which gives the full merge step
+which gives the merge step
 \begin{equation}
     \label{eq:hier_update-main}
-    \whT{1}{t} = \whT{1}{t-1} + \left(\Hreg{t-1}\right)^{-1}\!\left(\reg \, \Dd^{(t)} - \gT{t-1}\right).
+    \whT{1}{s} = \whT{1}{s-1} + \left(\Hreg{s-1}\right)^{-1}\!\left(\reg \, \Dd^{(s)} - \gT{s-1}\right).
 \end{equation}
-Equivalently, $\whT{1}{t} = (\Hreg{t-1})^{-1}\bigl(\HT{t-1}\whT{1}{t-1} - \gT{t-1} + \reg\,\wlT{t}\bigr)$. Where $\HT{t-1}$ is positive definite, this is a curvature-weighted average of the Newton point $\whT{1}{t-1} - (\HT{t-1})^{-1}\gT{t-1}$ of the merge-data loss and the local model. A direction with $H_{pp} \gg \reg$ follows the quadratic model, and a direction with $H_{pp} \ll \reg$ follows the local model. Which regime applies depends on the size of $\HT{t-1}$ relative to $\reg$, which we examine below. The form resembles Fisher-weighted model merging~\cite{lee2017overcoming, matena2022merging}, except that there each model is weighted by the curvature of its own tasks, whereas here both weights come from one quadratic model of the merge data.
+The curvature scales the step in each direction. Along a direction where the loss rises steeply, the quadratic model dominates and the hierarchical model moves little, and along a flat direction the pull dominates and the hierarchical model moves toward the local model.
 
-\textbf{Estimating the curvature.} A network with $\pdim$ weights has a $\pdim \times \pdim$ Hessian, far too large to form or invert for the networks we use, so we replace $\HT{t-1}$ by a diagonal empirical Fisher matrix, as \EWC does~\cite{kirkpatrick2017overcoming}. It averages squared per-sample gradients of the loss over $n_F = 512$ samples drawn uniformly from the merge data, and from here on $\HT{t-1}$ denotes this matrix. The empirical Fisher matrix is a rough proxy for the Hessian even near a minimum, and a close one only under conditions such as a well-specified model~\cite{kunstner2019limitations}. Away from one, each diagonal entry is the squared mean gradient plus the variance of the per-sample gradients, so we read it as a per-weight measure of how strongly, and how noisily, the loss on the merge data responds to each weight. Its entries are never negative, so any $\reg > 0$ keeps $\Hreg{t-1}$ positive definite, and the inverse reduces to an elementwise division. The gradient and the Fisher matrix are computed with dropout off and the batch-norm statistics fixed.
-
-\textbf{Setting the pull.} We set $\reg = 1/\eta$, with $\eta$ the learning rate of the base learner, which leaves no hyperparameter of the merge to tune per benchmark. Without curvature, \eqref{eq:surrogate} then becomes ${\gT{t-1}}^{\top}\Dw + \tfrac{1}{2\eta}\|\Dw - \Dd^{(t)}\|^2$, the proximal form of one plain gradient step with learning rate $\eta$, so the merge adds to the gap $\Dd^{(t)}$ a single descent step on the merge data, taken at $\whT{1}{t-1}$. With the momentum of $0.9$ that the base learners use, this step is about a tenth of one of their own steps, and a much smaller $\reg$ would let it dominate. With the diagonal Fisher matrix, each weight $p$ moves independently of the others, by
-\begin{equation}
-    \label{eq:step-reading}
-    \Dw^{*}_p = \frac{\reg \, \Delta d^{(t)}_p - g^{(t-1)}_p}{H^{(t-1)}_{pp} + \reg} = \frac{\Delta d^{(t)}_p - \eta \, g^{(t-1)}_p}{1 + \eta \, H^{(t-1)}_{pp}}.
-\end{equation}
-At this pull, the step is the gap $\Dd^{(t)}$, which accumulates every step the base learner took on the group, corrected by one gradient step and divided by $1 + \eta H^{(t-1)}_{pp}$ on each weight. The denominator shrinks a weight's step noticeably only where $\eta H^{(t-1)}_{pp}$ is not small, for instance by $9\%$ at $\eta H^{(t-1)}_{pp} = 0.1$. When $\eta H^{(t-1)}_{pp} \ll 1$ for most weights, the merge candidates of Section~\ref{sec:step_size} reduce to $\whT{1}{t-1} + \alpha(\Dd^{(t)} - \eta\,\gT{t-1})$, an interpolation toward the local model shifted by one gradient step and chosen on validation data, and the curvature acts only as a small correction. The protection of the earlier groups then rests mainly on the step size, and Section~\ref{sec:exp-merge} measures what the curvature adds over the first-order step.
+\textbf{Practical form.} The Hessian of a network with $\pdim$ weights is far too large to form or invert, so, as \EWC does~\cite{kirkpatrick2017overcoming}, we replace it by a diagonal empirical Fisher matrix. The inverse in~\eqref{eq:deltaW-main} then reduces to an elementwise division, and the merge costs time and memory linear in $\pdim$. We set $\reg = 1/\eta$, the inverse learning rate of the base learner, so that the merge adds no hyperparameter to tune. Appendix~\ref{app:merge-impl} details both choices and what they imply for the size of the step.
 
 \begin{algorithm}[!t]
-\caption{\htcl with one hierarchical model. $\Eval_{\mathcal{K}}$ is the validation accuracy averaged over the tasks in $\mathcal{K}$.}
+\caption{\htcl with one hierarchical model.}
 \label{alg:task-ordering}
 \small
 \begin{algorithmic}[1]
-\Require groups $\G_1,\ldots,\G_\ngroups$ of at most $\gsize$ tasks, arriving in sequence
-\Statex \hspace{\algorithmicindent}base learner $\baselearner$ with learning rate $\eta$; memory $\replaybuf$,
-\Statex \hspace{\algorithmicindent}the buffer of $\baselearner$ or, if it keeps none, an $N$-sample reservoir
-\Statex \hspace{\algorithmicindent}merge data $\mathcal{S}_t$: $\G_t$ and the buffer of $\baselearner$, if any
-\Statex \hspace{\algorithmicindent}pull $\reg = 1/\eta$; step grid $\alphagrid = \{0, \tfrac14, \tfrac12, \tfrac34, 1\}$; $n_F = 512$
-\Ensure the deployed hierarchical model $\whT{1}{\ngroups}$
+\Require groups $\G_1,\ldots,\G_\ngroups$, base learner $\baselearner$, memory $\replaybuf$
 \State $\whT{1}{0} \gets$ random initialization
-\For{$t=1,\ldots,\ngroups$}
-  \algphase{phaseLocalBg}{\textbf{Phase 1.} Order search within $\G_t$}
-  \For{each $\gperm \in \gpermset_t$, in lexicographic order}
-    \State restore $\baselearner$ to its state at the start of $\G_t$
-    \State reset its anchors to $\whT{1}{t-1}$
-    \State $\wl^{(t,\gperm)} \gets \TrainSeq_{\baselearner}(\gperm, \whT{1}{t-1}, \replaybuf)$
-           \Comment{\eqref{eq:local_candidate}}
+\For{$s=1,\ldots,\ngroups$}
+  \State train $\wl$ on each task of $\G_s$ as it arrives
+  \algphase{phaseLocalBg}{\textbf{Phase 1.} Order search}
+  \For{each $\gperm \in \gpermset_s$}
+    \State $\wl^{(s,\gperm)} \gets \TrainSeq_{\baselearner}(\gperm, \whT{1}{s-1}, \replaybuf)$ \Comment{\eqref{eq:local_candidate}}
   \EndFor
-  \State $\gperm^{*} \gets \argmax_{\gperm} \Eval_{\G_t}(\wl^{(t,\gperm)})$
-         \Comment{first wins ties}
-  \State $\wlT{t} \gets \wl^{(t,\gperm^{*})}$; keep the state of $\baselearner$ from $\gperm^{*}$
-  \algphase{phaseConsolBg}{\textbf{Phase 2.} Merge into $\wh{1}$}
-  \If{$t=1$}
-    \State $\whT{1}{1} \gets \wlT{1}$, with re-estimated batch-norm statistics
+  \State $\wlT{s} \gets \wl^{(s,\gperm^{*})}$, best on $\Eval_{\G_s}$ \Comment{\eqref{eq:order_search}}
+  \algphase{phaseConsolBg}{\textbf{Phase 2.} Merge}
+  \If{$s=1$}
+    \State $\whT{1}{1} \gets \wlT{1}$
   \Else
-    \State $\Dd^{(t)} \gets \wlT{t} - \whT{1}{t-1}$
-    \State $\gT{t-1}, \HT{t-1} \gets$ gradient on $\mathcal{S}_t$, Fisher on $n_F$ samples
-    \State $\Dw^{*} \gets (\Hreg{t-1})^{-1}\bigl(\reg\,\Dd^{(t)} - \gT{t-1}\bigr)$
-           \Comment{\eqref{eq:deltaW-main}}
-    \State $\candset \gets \{\whT{1}{t-1} + \alpha\,\Dw^{*}\}_{\alpha \in \alphagrid} \cup \{\wlT{t}\}$
-           \Comment{\eqref{eq:candidates}}
-    \State re-estimate batch-norm statistics of $\candset$ on $\G_t, \replaybuf$
-    \State $\whT{1}{t} \gets \argmax_{\w \in \candset} \Eval_{\G_1 \cup \cdots \cup \G_t}(\w)$
-           \Comment{ties: larger $\alpha$}
+    \State $\Dw^{*} \gets (\Hreg{s-1})^{-1}\bigl(\reg\,\Dd^{(s)} - \gT{s-1}\bigr)$ \Comment{\eqref{eq:deltaW-main}}
+    \State $\whT{1}{s} \gets \argmax_{\w \in \candset} \Eval_{\G_1 \cup \cdots \cup \G_s}(\w)$ \Comment{\eqref{eq:candidates}}
   \EndIf
-  \State if $\baselearner$ keeps no buffer, add $\G_t$ to the reservoir in order $\gperm^{*}$
 \EndFor
 \State \Return $\whT{1}{\ngroups}$
 \end{algorithmic}
@@ -160,38 +159,29 @@ At this pull, the step is the gap $\Dd^{(t)}$, which accumulates every step the 
 \subsection{Choosing the Step Size}
 \label{sec:step_size}
 
-Because the merge data are dominated by the current group, \htcl treats $\Dw^{*}$ as a direction and chooses how far to move along it on the validation data of all seen tasks. It forms the merge candidates
+\htcl treats $\Dw^{*}$ as a direction and chooses how far to move along it on the validation data. It forms the merge candidates
 \begin{equation}
     \label{eq:candidates}
-    \candset = \bigl\{\whT{1}{t-1} + \alpha \, \Dw^{*} : \alpha \in \alphagrid\bigr\} \cup \bigl\{\wlT{t}\bigr\},
+    \candset = \bigl\{\whT{1}{s-1} + \alpha \, \Dw^{*} : \alpha \in \alphagrid\bigr\} \cup \bigl\{\wlT{s}\bigr\},
 \end{equation}
-with the step sizes $\alphagrid = \{0, \tfrac14, \tfrac12, \tfrac34, 1\}$, a coarse grid that limits evaluations. In networks with batch normalization, the stored mean and variance of each layer are valid only for the weights from which they were computed. Before scoring, \htcl therefore resets them for each merge candidate and re-estimates them as an average over one shuffled pass in training mode over the current group and the buffer or, for a learner without a buffer, the lent reservoir. This pass only estimates statistics and takes no gradient step.
-
-\htcl deploys the merge candidate with the highest validation accuracy on all seen tasks, $\Eval_{\G_1 \cup \cdots \cup \G_t}$. The local model itself is the sixth candidate, deployed after any group in which it beats every step. Including both $\alpha = 0$ and the local model guarantees that the deployed model scores at least as well on the validation data of all seen tasks as the previous weights and the local model, each with re-estimated statistics. The guarantee holds for the mean over seen tasks, not for each task. Ties go to the larger step, so that the hierarchical model does not stall, and the local model loses all ties, since it is the one candidate the merge has not corrected. At the first group the hierarchical model is still random, so \htcl deploys the local model, $\whT{1}{1} = \wlT{1}$, with re-estimated statistics. A last group shorter than $\gsize$ is merged like any other. Table~\ref{tab:step-sizes} reports how often each candidate is kept.
+with the step sizes $\alphagrid = \{0, \tfrac14, \tfrac12, \tfrac34, 1\}$, and deploys the candidate with the highest validation accuracy. This step-size search does not include any training, it requires only the evaluation of the candidates. Since the previous hierarchical model ($\alpha = 0$) and the local model are both candidates, the deployed model scores at least as well as either of them on the validation data. At the first group, the hierarchical model is still random, so \htcl deploys the local model, $\whT{1}{1} = \wlT{1}$. Table~\ref{tab:step-sizes} reports the step-size statistics.
 
 \subsection{Guarantees and Cost}
 \label{sec:guarantees}
 
-The group size $\gsize$ sets both what the order search can guarantee and what it costs. Proofs and assumptions are in Appendix~\ref{app:performance-bounds}.
+The performance bound and the computational cost of \htcl directly comes from the group size $\gsize$. Proofs and assumptions are in Appendix~\ref{app:performance-bounds}.
 
 % UNSOLVED (author): the scope of this bound is under review; see reviews/OPEN_ITEMS.md, item B10.
 \begin{theorem}[Performance bound]
 \label{thm:perf-bound-main}
-\htcl's performance is never worse, in expectation, than encountering tasks in a uniformly random order. The best intra-group permutation selected within each group provides a guaranteed accuracy floor that random arrival cannot beat in expectation, and typically yields strictly better performance. Full statement and proof in Appendix~\ref{app:performance-bounds}.
+The expected value of \htcl's performance is never worse than encountering tasks in a uniformly random order. The best intra-group permutation selected within each group provides a guaranteed accuracy floor that random arrival cannot beat in expectation, and typically yields strictly better performance. Full statement and proof in Appendix~\ref{app:performance-bounds}.
 \end{theorem}
 
-A larger group lets the search compare more orders, though only those that keep each group's tasks together. The next result counts these orders against the cost of the search.
-
-\begin{proposition}[Complexity--performance trade-off, heuristic]
-\label{thm:tradeoff-main}
-For group sizes that divide $\ntasks$, the order search performs $\ntasks \cdot \gsize!$ task trainings per sequence, so moving from a group size $\gsize$ to a multiple $\gsize'$ that also divides $\ntasks$ multiplies its cost by $\gsize'!/\gsize!$. The orders that keep the tasks of each group together form a fraction $(\gsize!)^{\ntasks/\gsize}/\ntasks!$ of all orders, which stays vanishingly small until $\gsize$ approaches $\ntasks$, at about $9 \times 10^{-6}$ for $\gsize = 2$ and $4 \times 10^{-3}$ for $\gsize = 5$ when $\ntasks = 10$. If, as Appendix~\ref{app:proof_tradeoff} assumes, the gap to the best order of the whole sequence closes only in proportion to this fraction, enlarging a small group buys little accuracy at a factorial cost.
-\end{proposition}
-
-Appendix~\ref{app:break-even-point} measures this trade-off on \newsgroups, where accuracy stops improving beyond $\gsize = 2$ while the cost keeps growing, so we use $\gsize = 2$, the smallest group with an order to choose. Section~\ref{sec:exp-ablation} compares it with $\gsize = 1$.
+A larger group lets the search compare more orders, but only those that keep each group's tasks together, and its cost grows as $\gsize!$. Appendix~\ref{app:proof_tradeoff} models this trade-off (Proposition~\ref{thm:tradeoff-main}), and Appendix~\ref{app:break-even-point} measures it on \newsgroups, where accuracy stops improving beyond $\gsize = 2$ while the cost keeps growing. We therefore use $\gsize = 2$, the smallest group with an order to choose, and Section~\ref{sec:exp-ablation} compares it with $\gsize = 1$.
 
 \begin{remark}[Time and space complexity]
 \label{rem:complexity}
-Let $c$ be the cost of one forward and backward pass on one sample. The exact merge~\eqref{eq:hier_update-main} would take $\Theta(\pdim^3)$ time and $\Theta(\pdim^2)$ memory, whereas the diagonal version takes $\Theta((n_F + |\mathcal{S}_t|)\,c)$ time and $\Theta(\pdim)$ memory. The order search multiplies the training time by $\gsize!$. Each merge also re-estimates the batch-norm statistics of six candidates on the group and the buffer, and the cost of scoring them on the validation data of all seen tasks grows quadratically with the number of tasks over a sequence. Memory holds a few copies of the model and the Fisher matrix, each $\Theta(\pdim)$, with the data of one group, the buffer and the validation splits. Appendix~\ref{app:complexity} gives the derivation, and Section~\ref{sec:exp-limits} the measured overhead.
+The exact merge~\eqref{eq:hier_update-main} would need cubic time and quadratic memory in the number of weights. With the diagonal Fisher matrix, the merge needs only gradient passes over the merge data, and its time and memory grow linearly with the number of weights. The order search trains each group once per order, which multiplies the training time by $\gsize!$. Memory holds a few copies of the model and the data of one group, the buffer and the validation splits. Appendix~\ref{app:complexity} gives the derivation, and Appendix~\ref{app:overhead} the measured overhead.
 \end{remark}
 
-\textbf{Deeper hierarchies.}\label{sec:deeper} Further models $\wh{2}, \ldots$ can be stacked above $\wh{1}$, each merged toward the one below it (Appendix~\ref{app:deeper}). The configuration above has $\nlev = 2$ levels, and on \newsgroups deeper hierarchies change accuracy by less than a point (Section~\ref{sec:exp-ablation}), so we use $\nlev = 2$.
+\textbf{Deeper hierarchies.}\label{sec:deeper} Further hierarchical models $\wh{2}, \ldots$ can be stacked above $\wh{1}$, each merged toward the one below it (Appendix~\ref{app:deeper}). The configuration above has $\nlev = 2$ levels, and on \newsgroups deeper hierarchies change accuracy by less than a point (Section~\ref{sec:exp-ablation}), so we use $\nlev = 2$.

@@ -18,7 +18,15 @@
 \newcommand{\FT}{Finetune\xspace}
 \newcommand{\ER}{ER\xspace}                              % Experience Replay
 \newcommand{\DER}{DER\xspace}                            % Dark Experience Replay
-\newcommand{\SER}{SER\xspace}                            % Strong Experience Replay
+\newcommand{\SER}{SER\xspace}  
+% Co-author comments. Set \showcommentsfalse for any PDF that leaves the team (they name a co-author).
+\newif\ifshowcomments \showcommentstrue
+\newcommand{\kr}[1]{\ifshowcomments\textcolor{blue}{\textbf{[Krishnan:} #1\textbf{]}}\fi}
+% Revision highlighting for co-author review. Set \showrevisionsfalse to print revised text in black.
+\newif\ifshowrevisions \showrevisionstrue
+\newcommand{\rev}[1]{\ifshowrevisions{\color{blue}#1}\else#1\fi}
+\newenvironment{revised}{\ifshowrevisions\color{blue}\fi}{}
+% Strong Experience Replay
 \newcommand{\EWC}{EWC\xspace}                            % Elastic Weight Consolidation
 \newcommand{\SR}{SR\xspace}                              % Spectral Regularizer
 \newcommand{\iCaRL}{iCaRL\xspace}
@@ -46,6 +54,8 @@
 \definecolor{acred}{HTML}{DC2626}                        % a change that hurts
 \definecolor{acmuted}{HTML}{6C757D}                      % column heads, family labels
 \definecolor{rowours}{HTML}{EFF6FF}                      % tint of the + HTCL rows
+\definecolor{blockk}{HTML}{DBEAFE}                       % header band, group-size block (Table IV)
+\definecolor{blockl}{HTML}{D1FAE5}                       % header band, levels block (Table IV)
 \definecolor{acbetter}{HTML}{1D4ED8}                     % an HTCL value that beats its baseline
 \newcommand{\hb}[1]{{\color{acbetter}#1}}                % HTCL better than its baseline
 \newcommand{\hw}[1]{{\color{acred}#1}}                   % HTCL worse than its baseline
@@ -62,9 +72,9 @@
 \newcommand{\w}{\mathbf{w}}                     % weights, generic
 \newcommand{\wopt}{\mathbf{w}^{*}}              % optimal weights
 \newcommand{\wl}{\mathbf{w}_{\ell}}             % local model
-\newcommand{\wlT}[1]{\wl^{(#1)}}                % local model at step #1, or trained on order #1
+\newcommand{\wlT}[1]{\wl^{(#1)}}                % local model of group #1 (groups are indexed by s)
 \newcommand{\wh}[1]{\mathbf{w}_{#1}}            % hierarchical model at level #1
-\newcommand{\whT}[2]{\mathbf{w}_{#1}^{(#2)}}    % hierarchical model, level #1, step #2
+\newcommand{\whT}[2]{\mathbf{w}_{#1}^{(#2)}}    % hierarchical model, level #1, after group #2
 
 % ------------------------------------------------------------
 % Tasks, groups, data
@@ -130,7 +140,7 @@
 % ------------------------------------------------------------
 \newcommand{\hier}{\mathcal{H}}                 % hierarchy
 \newcommand{\nlev}{L}                           % hierarchy levels
-\newcommand{\ntasks}{T}                         % number of tasks (t indexes groups)
+\newcommand{\ntasks}{T}                         % number of tasks (t indexes time, i sequences, s groups, h levels)
 \newcommand{\ngroups}{m}                        % number of groups
 \newcommand{\gsize}{k}                          % group size
 \newcommand{\pdim}{d}                           % parameter count

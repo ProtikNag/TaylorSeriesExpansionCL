@@ -12,6 +12,12 @@
       "model": "per dataset",
       "variants": [
         {
+          "label": "single column (Fig. 1)",
+          "png": "figures/storyline/storyline_single.png",
+          "svg": "figures/storyline/storyline_single.svg",
+          "html": null
+        },
+        {
           "label": "full",
           "png": "figures/storyline/storyline.png",
           "svg": "figures/storyline/storyline.svg",
@@ -20,7 +26,7 @@
       ],
       "animation": null,
       "metrics": [],
-      "created": "2026-12-01T03:02:52"
+      "created": "2026-12-03T01:13:38"
     },
     {
       "id": "paired_orders",
@@ -116,7 +122,7 @@
       "group_title": "Replay-buffer size (E7)",
       "title": "Final accuracy vs replay-buffer size",
       "caption": "Final accuracy vs buffer size, baseline vs + HTCL. Top right: HTCL minus baseline at the smallest / largest finished buffer.",
-      "details": "E7, one training seed. Band: +-1 std over 20 task orders (SplitMNIST HTCL: 20 orders, 15 distinct runs, since within-group swaps give identical runs). Top right: HTCL - baseline at the smallest / largest finished buffer. Hollow: unfinished cell (order count shown), left out of that number.",
+      "details": "E7, one training seed. Band: +-1 std over 20 task orders (19 for the CIFAR SER baseline at 1000 samples; SplitMNIST HTCL: 20 orders, 15 distinct runs, since within-group swaps give identical runs). Top right: HTCL - baseline at the smallest / largest finished buffer. Hollow: unfinished cell (order count shown), left out of that number.",
       "seed": null,
       "dataset": "SplitMNIST, CIFAR-100",
       "model": "per dataset",
@@ -130,7 +136,7 @@
       ],
       "animation": null,
       "metrics": [],
-      "created": "2026-12-02T00:26:03"
+      "created": "2026-12-04T20:41:29"
     },
     {
       "id": "buffer_forgetting",
@@ -138,7 +144,7 @@
       "group_title": "Replay-buffer size (E7)",
       "title": "Forgetting vs replay-buffer size",
       "caption": "Forgetting vs buffer size, baseline vs + HTCL. Top right: HTCL minus baseline at the smallest / largest finished buffer.",
-      "details": "E7, one training seed. Band: +-1 std over 20 task orders (SplitMNIST HTCL: 20 orders, 15 distinct runs, since within-group swaps give identical runs). Top right: HTCL - baseline at the smallest / largest finished buffer. Hollow: unfinished cell (order count shown), left out of that number.",
+      "details": "E7, one training seed. Band: +-1 std over 20 task orders (19 for the CIFAR SER baseline at 1000 samples; SplitMNIST HTCL: 20 orders, 15 distinct runs, since within-group swaps give identical runs). Top right: HTCL - baseline at the smallest / largest finished buffer. Hollow: unfinished cell (order count shown), left out of that number.",
       "seed": null,
       "dataset": "SplitMNIST, CIFAR-100",
       "model": "per dataset",
@@ -152,7 +158,7 @@
       ],
       "animation": null,
       "metrics": [],
-      "created": "2026-12-02T00:26:03"
+      "created": "2026-12-04T20:41:29"
     },
     {
       "id": "knee",
@@ -160,7 +166,7 @@
       "group_title": "Group size (E6)",
       "title": "Group size: accuracy against compute",
       "caption": "20NG: final accuracy (top) and wall-clock time relative to the baseline (bottom) for k = 1..4 (L = 2).",
-      "details": "E6, ER/SER/DER, 20 task orders each, one training seed. Time relative to the same learner alone, measured on the same hardware. rho in the data file: accuracy gain per decade of compute.",
+      "details": "E6, ER/SER/DER/EWC/SR, 20 task orders each, one training seed; EWC/SR k = 2 from E2 L = 2. Time relative to the same learner alone, measured on the same hardware. rho in the data file: accuracy gain per decade of compute.",
       "seed": null,
       "dataset": "20 Newsgroups",
       "model": "per dataset",
@@ -174,7 +180,249 @@
       ],
       "animation": null,
       "metrics": [],
-      "created": "2026-12-01T19:42:58"
+      "created": "2026-12-02T23:45:09"
+    },
+    {
+      "id": "fig1_ranges",
+      "group": "intro",
+      "group_title": "Introduction",
+      "title": "Fig. 1: task order moves the learner; HTCL lifts the mean and shrinks the spread",
+      "caption": "20 Newsgroups, 7 base learners, 20 task orders: worst-to-best order line, order dots, mean tick, std per row; baseline vs baseline + HTCL.",
+      "details": "E1 runs, one paper-wide training seed; HTCL k=2, L=2, expanded onto every order.",
+      "seed": null,
+      "dataset": "20 Newsgroups",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "ranges",
+          "png": "figures/fig1_candidates/fig1_ranges.png",
+          "svg": "figures/fig1_candidates/fig1_ranges.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-03T01:51:46"
+    },
+    {
+      "id": "notation_matrix",
+      "group": "method",
+      "group_title": "Method",
+      "title": "Fig. 2: notation, the set of task sequences as a matrix",
+      "caption": "T = 5 tasks: rows are sequences pi(i), i = 1..120 (dots for rows not shown), columns time t, cells pi(i)[t]; pi(32) highlighted.",
+      "details": "Conceptual, not data. figures/notation_matrix.py.",
+      "seed": null,
+      "dataset": null,
+      "model": null,
+      "variants": [
+        {
+          "label": "matrix",
+          "png": "figures/notation_matrix/notation_matrix.png",
+          "svg": "figures/notation_matrix/notation_matrix.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-03T19:55:00"
+    },
+    {
+      "id": "htcl_lanes",
+      "group": "method",
+      "group_title": "Method",
+      "title": "Fig. 3: HTCL as two timelines (local and hierarchical model)",
+      "caption": "T = 6, k = 3: tasks arrive on the local timeline, all k! orders are searched, and the best is consolidated into the hierarchical model.",
+      "details": "Conceptual, not data. figures/htcl_lanes.py; the merge equation number is read from paper/tnnls_main.aux.",
+      "seed": null,
+      "dataset": null,
+      "model": null,
+      "variants": [
+        {
+          "label": "lanes",
+          "png": "figures/htcl_lanes/htcl_lanes.png",
+          "svg": "figures/htcl_lanes/htcl_lanes.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-03T20:15:00"
+    },
+    {
+      "id": "buffer_combined",
+      "group": "e7",
+      "group_title": "Replay-buffer size (E7)",
+      "title": "Forgetting and final accuracy vs replay-buffer size",
+      "caption": "Forgetting and final accuracy vs buffer size, baseline vs + HTCL. Top right: HTCL minus baseline at the smallest / largest finished buffer.",
+      "details": "E7, one training seed. Band: +-1 std over 20 task orders (19 for the CIFAR SER baseline at 1000 samples; SplitMNIST HTCL: 20 orders, 15 distinct runs, since within-group swaps give identical runs). Top right: HTCL - baseline at the smallest / largest finished buffer. Hollow: unfinished cell (order count shown), left out of that number.",
+      "seed": null,
+      "dataset": "SplitMNIST, CIFAR-100",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/buffer_combined/buffer_combined.png",
+          "svg": "figures/buffer_combined/buffer_combined.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-11T03:10:19"
+    },
+    {
+      "id": "imagenet_ranges",
+      "group": "e9",
+      "group_title": "ImageNet-100, ViT-S/16 (E9)",
+      "title": "ImageNet-100: final accuracy over 20 task orders",
+      "caption": "Each line runs from a method's worst to best order; dots are orders, the tick is the mean, the right column is the std across orders.",
+      "details": "ViT-S/16, Domain-IL, 10 tasks, 20 orders, one seed.",
+      "seed": null,
+      "dataset": "ImageNet-100 (ViT-S/16)",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/imagenet_ranges/imagenet_ranges.png",
+          "svg": "figures/imagenet_ranges/imagenet_ranges.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-11T00:50:43"
+    },
+    {
+      "id": "imagenet_metrics",
+      "group": "e9",
+      "group_title": "ImageNet-100, ViT-S/16 (E9)",
+      "title": "ImageNet-100: the four metrics of Table I",
+      "caption": "Final accuracy, std over orders, per-task std over orders and forgetting, per base learner.",
+      "details": "ViT-S/16, Domain-IL, 10 tasks, 20 orders, one seed.",
+      "seed": null,
+      "dataset": "ImageNet-100 (ViT-S/16)",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/imagenet_metrics/imagenet_metrics.png",
+          "svg": "figures/imagenet_metrics/imagenet_metrics.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-11T00:51:07"
+    },
+    {
+      "id": "imagenet_paired",
+      "group": "e9",
+      "group_title": "ImageNet-100, ViT-S/16 (E9)",
+      "title": "ImageNet-100: every order, with and without HTCL",
+      "caption": "One dot per task order; above the diagonal, HTCL is higher on that order.",
+      "details": "ViT-S/16, Domain-IL, 10 tasks, 20 orders, one seed. Count: orders where HTCL is higher.",
+      "seed": null,
+      "dataset": "ImageNet-100 (ViT-S/16)",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/imagenet_paired/imagenet_paired.png",
+          "svg": "figures/imagenet_paired/imagenet_paired.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-11T00:50:43"
+    },
+    {
+      "id": "imagenet_curves",
+      "group": "e9",
+      "group_title": "ImageNet-100, ViT-S/16 (E9)",
+      "title": "ImageNet-100: accuracy on the tasks seen so far",
+      "caption": "Mean accuracy of the deployed model over the tasks learned so far, after each arrival.",
+      "details": "Band: +-1 std over the 20 orders. ViT-S/16, Domain-IL, one seed.",
+      "seed": null,
+      "dataset": "ImageNet-100 (ViT-S/16)",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/imagenet_curves/imagenet_curves.png",
+          "svg": "figures/imagenet_curves/imagenet_curves.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-11T02:03:35"
+    },
+    {
+      "id": "imagenet_position",
+      "group": "e9",
+      "group_title": "ImageNet-100, ViT-S/16 (E9)",
+      "title": "ImageNet-100: final accuracy by arrival position",
+      "caption": "Top: final accuracy of a task by its position in the order (mean over 5 learners). Bottom: std of a task's final accuracy across orders, averaged over tasks.",
+      "details": "Band: +-1 std over learners. ViT-S/16, Domain-IL, 20 orders, one seed.",
+      "seed": null,
+      "dataset": "ImageNet-100 (ViT-S/16)",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/imagenet_position/imagenet_position.png",
+          "svg": "figures/imagenet_position/imagenet_position.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-11T00:51:07"
+    },
+    {
+      "id": "imagenet_heatmap",
+      "group": "e9",
+      "group_title": "ImageNet-100, ViT-S/16 (E9)",
+      "title": "ImageNet-100: accuracy matrices",
+      "caption": "Accuracy on the task at each arrival position (columns) after each arrival (rows), averaged over the 20 orders.",
+      "details": "ViT-S/16, Domain-IL, one seed. Upper triangle: tasks not yet seen.",
+      "seed": null,
+      "dataset": "ImageNet-100 (ViT-S/16)",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/imagenet_heatmap/imagenet_heatmap.png",
+          "svg": "figures/imagenet_heatmap/imagenet_heatmap.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-11T00:50:44"
+    },
+    {
+      "id": "buffer_wide",
+      "group": "e7",
+      "group_title": "Replay-buffer size (E7)",
+      "title": "Forgetting and final accuracy vs replay-buffer size (full width)",
+      "caption": "Forgetting (left) and final accuracy (right) vs buffer size, one row per dataset. Top right: HTCL minus baseline, smallest / largest buffer.",
+      "details": "E7, one training seed. Band: +-1 std over 20 task orders (19 for the CIFAR SER baseline at 1000 samples). Same data as buffer_combined.",
+      "seed": null,
+      "dataset": "SplitMNIST, CIFAR-100",
+      "model": "per dataset",
+      "variants": [
+        {
+          "label": "full",
+          "png": "figures/buffer_wide/buffer_wide.png",
+          "svg": "figures/buffer_wide/buffer_wide.svg",
+          "html": null
+        }
+      ],
+      "animation": null,
+      "metrics": [],
+      "created": "2026-12-11T03:11:17"
     }
   ]
 }

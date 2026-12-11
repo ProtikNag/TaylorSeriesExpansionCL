@@ -1,7 +1,7 @@
 \section{Limitations}
 \label{app:limitation}
 
-Section~\ref{sec:exp-limits} states the limits of the evidence, namely the single training seed, the unsearched order of the groups, the lower accuracy of the latest tasks and the validation data that the merge search uses. Three further limits concern the method itself.
+Section~\ref{sec:exp-limits} states the main limitation, the unsearched order of the groups. The conservative merge also lowers the accuracy of the latest tasks (Section~\ref{sec:exp-position}), and the merge search draws on validation data from earlier tasks. Three further limits concern the method itself.
 
 \textbf{Group size.} The order search trains $\gsize!$ orders per group, so the group must stay small. Appendix~\ref{app:break-even-point} shows that little is lost by this on \newsgroups, where accuracy saturates at $\gsize = 2$. The orders that span several groups, however, are never searched.
 

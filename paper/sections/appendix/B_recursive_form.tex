@@ -9,24 +9,24 @@ Suppose two consecutive merges take the full step~\eqref{eq:hier_update} and eve
 \begin{equation}
 \label{eq:recursive}
 \begin{aligned}
-\whT{1}{t}
-&= \whT{1}{t-2}
-+ (\Hreg{t-2})^{-1}\!\big[\reg \Dd^{(t-1)} - \gT{t-2}\big] \\
-&\qquad + (\Hreg{t-1})^{-1}\!\big[\reg \Dd^{(t)} - \gT{t-1}\big].
+\whT{1}{s}
+&= \whT{1}{s-2}
++ (\Hreg{s-2})^{-1}\!\big[\reg \Dd^{(s-1)} - \gT{s-2}\big] \\
+&\qquad + (\Hreg{s-1})^{-1}\!\big[\reg \Dd^{(s)} - \gT{s-1}\big].
 \end{aligned}
 \end{equation}
 \end{lemma}
 
 \begin{proof}
-The merge after group $t-1$ gives $\whT{1}{t-1} = \whT{1}{t-2} + (\Hreg{t-2})^{-1}[\reg \Dd^{(t-1)} - \gT{t-2}]$, and the merge after group $t$ gives $\whT{1}{t} = \whT{1}{t-1} + (\Hreg{t-1})^{-1}[\reg \Dd^{(t)} - \gT{t-1}]$. Substituting the first into the second yields~\eqref{eq:recursive}. When the merge search keeps a step length $\alpha_s < 1$, each bracket is scaled by its $\alpha_s$, and when it adopts the local model the bracket is replaced by $\Dd^{(s)}$. The same substitution applies in both cases.
+The merge after group $s-1$ gives $\whT{1}{s-1} = \whT{1}{s-2} + (\Hreg{s-2})^{-1}[\reg \Dd^{(s-1)} - \gT{s-2}]$, and the merge after group $s$ gives $\whT{1}{s} = \whT{1}{s-1} + (\Hreg{s-1})^{-1}[\reg \Dd^{(s)} - \gT{s-1}]$. Substituting the first into the second yields~\eqref{eq:recursive}. When the merge search keeps a step length $\alpha_s < 1$, each bracket is scaled by its $\alpha_s$, and when it adopts the local model the bracket is replaced by $\Dd^{(s)}$. The same substitution applies in both cases.
 \end{proof}
 
 \subsection{Deeper Hierarchies}
 \label{app:deeper}
 
-This subsection gives the hierarchy of Section~\ref{sec:deeper} in full. Counting the local model as the first level, an $\nlev$-level hierarchy keeps the hierarchical models $\wh{1}, \ldots, \wh{\nlev-1}$. Every hierarchical model is initialized to the local model of the first group, each later group is trained from $\wh{1}$, and the top model $\wh{\nlev-1}$ is deployed. After each group, \htcl computes for every level $i$ a step~\eqref{eq:deltaW-main} toward the point that the full step of level $i-1$ reaches, with the gradient and curvature of level $i$ on the same merge data,
+This subsection gives the hierarchy of Section~\ref{sec:deeper} in full. Counting the local model as the first level, an $\nlev$-level hierarchy keeps the hierarchical models $\wh{1}, \ldots, \wh{\nlev-1}$. Every hierarchical model is initialized to the local model of the first group, each later group is trained from $\wh{1}$, and the top model $\wh{\nlev-1}$ is deployed. After each group, \htcl computes for every level $h$ a step~\eqref{eq:deltaW-main} toward the point that the full step of level $h-1$ reaches, with the gradient and curvature of level $h$ on the same merge data,
 \begin{equation}
     \label{eq:multi_hierarchy}
-    \Dw_i^{*} = \left(\Hregi{i}{t-1}\right)^{-1}\!\left(\reg \, \Dd_i^{(t)} - \gTi{i}{t-1}\right),
+    \Dw_h^{*} = \left(\Hregi{h}{s-1}\right)^{-1}\!\left(\reg \, \Dd_h^{(s)} - \gTi{h}{s-1}\right),
 \end{equation}
-where $\Dd_1^{(t)} = \Dd^{(t)}$ and $\Dd_i^{(t)} = \whT{i-1}{t-1} + \Dw_{i-1}^{*} - \whT{i}{t-1}$ for $i \geq 2$. One step length $\alpha$, chosen as in Section~\ref{sec:step_size} on the validation accuracy of the deployed model $\wh{\nlev-1}$, then scales the steps of all levels, $\whT{i}{t} = \whT{i}{t-1} + \alpha\,\Dw_i^{*}$. If the local model is kept instead, it replaces every level. A level above $\wh{1}$ is pulled toward the model below it rather than toward the local model, so a group reaches it only through every lower merge. Because $\Dd_i^{(t)}$ also contains the gap that has accumulated between two levels, and $\alpha$ is chosen for the top model alone, a higher level is not guaranteed to move less in a given group.
+where $\Dd_1^{(s)} = \Dd^{(s)}$ and $\Dd_h^{(s)} = \whT{h-1}{s-1} + \Dw_{h-1}^{*} - \whT{h}{s-1}$ for $h \geq 2$. One step length $\alpha$, chosen as in Section~\ref{sec:step_size} on the validation accuracy of the deployed model $\wh{\nlev-1}$, then scales the steps of all levels, $\whT{h}{s} = \whT{h}{s-1} + \alpha\,\Dw_h^{*}$. If the local model is kept instead, it replaces every level. A level above $\wh{1}$ is pulled toward the model below it rather than toward the local model, so a group reaches it only through every lower merge. Because $\Dd_h^{(s)}$ also contains the gap that has accumulated between two levels, and $\alpha$ is chosen for the top model alone, a higher level is not guaranteed to move less in a given group.

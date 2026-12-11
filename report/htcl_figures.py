@@ -90,7 +90,7 @@ def load(exp: str = "e1_main") -> list[Run]:
 
     Baseline orders come from E1 (every experiment uses the same 20 orders per dataset), except for E7,
     which sweeps the buffer and so runs its own baselines (dataset label "<name>|buffer_size=<N>")."""
-    own = exp == "e7_buffer"
+    own = exp in ("e7_buffer", "e9_imagenet")  # these run their own baselines
     base_orders: dict[str, dict[int, tuple]] = defaultdict(dict)
     raw = []
     for e in [exp] if own else dict.fromkeys(["e1_main", exp]):
@@ -433,30 +433,41 @@ def fig_landscape(name: str | None = None) -> None:
 
 def fig_knee() -> None:
     """E6 on 20NG, single column: final accuracy (top) and wall-clock time relative to the baseline (bottom, log)
-    for the baseline and k = 1..4, one line per replay learner. The marginal return
-    rho(k -> k+1) = d acc / d log10 time of the mean over learners is stored with the data."""
+    for the baseline and k = 1..4, one line per learner. The marginal return
+    rho(k -> k+1) = d acc / d log10 relative time, averaged over learners, is stored with the data.
+    E6 has no EWC/SR k = 2 run; that point is the L = 2 run of E2 (the same configuration), as in Table III."""
     runs = load("e6_group_size")
-    methods = [("er", "ER"), ("ser", "SER"), ("der", "DER")]
+    levels = load("e2_ser_levels")
+    methods = [("er", "ER"), ("ser", "SER"), ("der", "DER"), ("ewc", "EWC"), ("sr", "SR")]
     variants = ["base", "k1", "k2", "k3", "k4"]
-    colors = {"er": AC["blue"], "ser": AC["violet"], "der": AC["teal"]}
+    colors = {"er": AC["blue"], "ser": AC["violet"], "der": AC["teal"], "ewc": AC["green"], "sr": AC["sienna"]}
+    # Markers keep ER/SER and EWC/SR apart for colourblind readers, whose colours can merge.
+    markers = {"er": "o", "ser": "s", "der": "^", "ewc": "D", "sr": "v"}
+
+    def runs_of(m: str, v: str) -> list:
+        """Runs of one (learner, group size) cell; EWC/SR k = 2 falls back to E2's L = 2."""
+        rs = cell(runs, "news20", m, v)
+        return rs if rs else cell(levels, "news20", m, "L2") if v == "k2" else []
     fig, (top, bot) = plt.subplots(2, 1, figsize=(COLWIDTH, 2.9), sharex=True, height_ratios=[1.15, 1])
     xs = np.arange(len(variants))
     data, mean_acc, mean_time = {}, [], []
     for m, lab in methods:
-        acc = np.array([np.mean([r.acc for r in cell(runs, "news20", m, v)]) for v in variants])
-        secs = np.array([np.mean([r.seconds for r in (unique(cell(runs, "news20", m, v)) if v != "base"
-                                                       else cell(runs, "news20", m, v))]) for v in variants])
-        top.plot(xs, acc, color=colors[m], lw=1.3, marker="o", ms=3.5, label=lab)
-        bot.plot(xs, secs / secs[0], color=colors[m], lw=1.3, marker="o", ms=3.5)
+        acc = np.array([np.mean([r.acc for r in runs_of(m, v)]) for v in variants])
+        secs = np.array([np.mean([r.seconds for r in (unique(runs_of(m, v)) if v != "base"
+                                                       else runs_of(m, v))]) for v in variants])
+        top.plot(xs, acc, color=colors[m], lw=1.3, marker=markers[m], ms=3.5, label=lab)
+        bot.plot(xs, secs / secs[0], color=colors[m], lw=1.3, marker=markers[m], ms=3.5)
         data[m] = {"acc": acc.tolist(), "seconds": secs.tolist(), "relative_time": (secs / secs[0]).tolist()}
         mean_acc.append(acc)
-        mean_time.append(secs)
-    acc, secs = np.mean(mean_acc, 0), np.mean(mean_time, 0)
-    rho = [(acc[i + 1] - acc[i]) / (np.log10(secs[i + 1]) - np.log10(secs[i])) for i in range(len(variants) - 1)]
-    data["mean"] = {"acc": acc.tolist(), "seconds": secs.tolist(),
+        mean_time.append(np.log10(secs / secs[0]))
+    # Each time is relative to the learner's own baseline (which removes EWC's slower baseline), and the
+    # ratios are averaged on a log10 scale (a geometric mean), matching the per-decade units of rho.
+    acc, logt = np.mean(mean_acc, 0), np.mean(mean_time, 0)
+    rho = [(acc[i + 1] - acc[i]) / (logt[i + 1] - logt[i]) for i in range(len(variants) - 1)]
+    data["mean"] = {"acc": acc.tolist(), "relative_time_geomean": (10 ** logt).tolist(),
                     "rho": dict(zip(["base->k1", "k1->k2", "k2->k3", "k3->k4"], rho))}
     top.set_ylabel("Final acc. (%)")
-    top.set_ylim(68.5, 77)
+    top.set_ylim(62, 79)
     top.grid(axis="y")
     top.legend(loc="lower right", frameon=False, ncol=3, handlelength=1.4, columnspacing=1.0)
     bot.set_yscale("log")
@@ -473,92 +484,167 @@ def fig_knee() -> None:
     fig.align_ylabels([top, bot])
     finish(fig, "knee", data, "Group size: accuracy against compute",
            "20NG: final accuracy (top) and wall-clock time relative to the baseline (bottom) for k = 1..4 (L = 2).",
-           "E6, ER/SER/DER, 20 task orders each, one training seed. Time relative to the same learner alone, "
+           "E6, ER/SER/DER/EWC/SR, 20 task orders each, one training seed; EWC/SR k = 2 from E2 L = 2. Time relative to the same learner alone, "
            "measured on the same hardware. rho in the data file: accuracy gain per decade of compute.",
            group="e6", group_title="Group size (E6)", dataset="20 Newsgroups")
 
-COMPLETE = 19   # orders for a finished E7 cell (20, or 19 for CIFAR SER+HTCL: one order diverges, as in E1)
+COMPLETE = 19   # orders for a finished E7 cell (20, or 19 for the CIFAR SER baseline at 1000 samples: one order diverges)
 
 
-def _buffer_figure(fid: str, metric: str, ylabel: str, ylims: dict, better: int, title: str, caption: str) -> None:
-    """E7, single column, 2 x 3: `metric` vs replay-buffer size, baseline vs + HTCL (rows: SplitMNIST,
-    CIFAR-100; columns: ER, SER, DER). Band: +-1 std over task orders. Unfinished cells (fewer than COMPLETE
-    orders) are hollow, labelled with their order count, and left out of the change printed top right
-    (HTCL - baseline at the smallest / largest finished buffer). `better` = +1 if higher is better, -1 if lower."""
+def _buffer_panel(ax, runs: list[Run], spec: tuple, m: str, mlabel: str) -> dict:
+    """One E7 panel: a metric vs replay-buffer size for one method, baseline vs + HTCL, with the change
+    (HTCL - baseline at the smallest / largest finished buffer) top right. Returns the panel's data."""
+    ds, _, sweep, metric, _, ylim, better = spec
+    span = ylim[1] - ylim[0]
+    cells = {}
+    for var, color in (("base", C_BASE), ("L2", C_OURS)):
+        pts = []
+        for b in sweep:
+            v = np.array([getattr(r, metric) for r in cell(runs, f"{ds}|buffer_size={b}", m, var)])
+            if len(v):
+                pts.append((b, v.mean(), v.std(ddof=1) if len(v) > 1 else 0.0, len(v)))
+        x, mu, sd, n = (np.array(v) for v in zip(*pts))
+        ax.fill_between(x, mu - sd, mu + sd, color=color, alpha=0.15, lw=0)
+        ax.plot(x, mu, color=color, lw=1.2, zorder=3)
+        done = n >= COMPLETE
+        ax.scatter(x[done], mu[done], s=7, color=color, lw=0, zorder=4)
+        ax.scatter(x[~done], mu[~done], s=9, facecolor="white", edgecolor=color, lw=0.8, zorder=4)
+        for xi, mi, ni in zip(x[~done], mu[~done], n[~done]):
+            ax.text(xi, mi + 0.04 * span, f"{ni}/20", ha="center", va="bottom", fontsize=7, color=AC["muted"])
+        cells[var] = {int(b): {"mean": a, "std": s_, "n_orders": int(k)} for b, a, s_, k in pts}
+    finished = [b for b in sweep if b in cells["base"] and b in cells["L2"]
+                and min(cells["base"][b]["n_orders"], cells["L2"][b]["n_orders"]) >= COMPLETE]
+    change = {b: cells["L2"][b]["mean"] - cells["base"][b]["mean"] for b in finished}
+    ends = [change[finished[0]]] + ([change[finished[-1]]] if len(finished) > 1 else [])
+    gain = [better * c for c in ends]
+    tone = C_OURS if min(gain) > 0 else AC["red"] if max(gain) < 0 else AC["text"]
+    ax.set_title(mlabel, loc="left", fontweight="bold", fontsize=8, pad=3)
+    ax.set_title("/".join(f"{c:+.1f}" for c in ends).replace("-", "−"), loc="right", fontsize=7,
+                 color=tone, pad=3)
+    present = [b for b in sweep if b in cells["base"] or b in cells["L2"]]
+    ax.set_xscale("log")
+    ax.xaxis.set_minor_locator(plt.NullLocator())
+    ticks = present if len(present) <= 3 else [present[0], 100, present[-1]]
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([str(t) for t in ticks])
+    ax.set_xlim(present[0] / 1.35, present[-1] * 1.35)
+    ax.set_ylim(*ylim)
+    ax.grid(axis="y")
+    return {**cells, "htcl_minus_base_finished": {int(b): c for b, c in change.items()}}
+
+
+def _buffer_figure(fid: str, rows: list[tuple], title: str, caption: str, height: float = 2.85) -> None:
+    """E7, single column, len(rows) x 3: a metric vs replay-buffer size, baseline vs + HTCL (columns: ER, SER,
+    DER). Each row is (dataset, dataset label, buffer sweep, metric, y label, y limits, better), where
+    `better` = +1 if higher is better and -1 if lower. Band: +-1 std over task orders. Unfinished cells (fewer
+    than COMPLETE orders) are hollow, labelled with their order count, and left out of the change printed top
+    right (HTCL - baseline at the smallest / largest finished buffer)."""
     runs = load("e7_buffer")
     methods = [("er", "ER"), ("ser", "SER"), ("der", "DER")]
-    rows = [("splitmnist", "SplitMNIST", [30, 50, 100, 200, 500]), ("cifar100", "CIFAR-100", [50, 200, 1000])]
-    fig, axes = plt.subplots(2, 3, figsize=(COLWIDTH, 2.85), sharey="row")
+    # A thin spacer row separates rows of different datasets, so each dataset reads as its own block.
+    layout = [0] + [1 if rows[k][0] != rows[k - 1][0] else 0 for k in range(1, len(rows))]
+    ratios = [h for k, gap in enumerate(layout) for h in ([0.03] if gap else []) + [1]]
+    fig = plt.figure(figsize=(COLWIDTH, height))
+    grid = fig.add_gridspec(len(ratios), 3, height_ratios=ratios)
+    grid_rows = [k for k, r in enumerate(ratios) if r == 1]
+    axes = np.empty((len(rows), 3), dtype=object)
+    for i, gi in enumerate(grid_rows):
+        for j in range(3):
+            axes[i, j] = fig.add_subplot(grid[gi, j], sharey=axes[i, 0] if j else None)
+            if j:
+                axes[i, j].tick_params(axis="y", labelleft=False)
     data = {}
-    for i, (ds, dlabel, sweep) in enumerate(rows):
-        span = ylims[ds][1] - ylims[ds][0]
+    for i, (ds, dlabel, sweep, metric, ylabel, ylim, better) in enumerate(rows):
         for j, (m, mlabel) in enumerate(methods):
             ax = axes[i, j]
-            cells = {}
-            for var, color in (("base", C_BASE), ("L2", C_OURS)):
-                pts = []
-                for b in sweep:
-                    v = np.array([getattr(r, metric) for r in cell(runs, f"{ds}|buffer_size={b}", m, var)])
-                    if len(v):
-                        pts.append((b, v.mean(), v.std(ddof=1) if len(v) > 1 else 0.0, len(v)))
-                x, mu, sd, n = (np.array(v) for v in zip(*pts))
-                ax.fill_between(x, mu - sd, mu + sd, color=color, alpha=0.15, lw=0)
-                ax.plot(x, mu, color=color, lw=1.2, zorder=3)
-                done = n >= COMPLETE
-                ax.scatter(x[done], mu[done], s=7, color=color, lw=0, zorder=4)
-                ax.scatter(x[~done], mu[~done], s=9, facecolor="white", edgecolor=color, lw=0.8, zorder=4)
-                for xi, mi, ni in zip(x[~done], mu[~done], n[~done]):
-                    ax.text(xi, mi + 0.04 * span, f"{ni}/20", ha="center", va="bottom", fontsize=7, color=AC["muted"])
-                cells[var] = {int(b): {"mean": a, "std": s_, "n_orders": int(k)} for b, a, s_, k in pts}
-            finished = [b for b in sweep if b in cells["base"] and b in cells["L2"]
-                        and min(cells["base"][b]["n_orders"], cells["L2"][b]["n_orders"]) >= COMPLETE]
-            change = {b: cells["L2"][b]["mean"] - cells["base"][b]["mean"] for b in finished}
-            ends = [change[finished[0]]] + ([change[finished[-1]]] if len(finished) > 1 else [])
-            gain = [better * c for c in ends]
-            tone = C_OURS if min(gain) > 0 else AC["red"] if max(gain) < 0 else AC["text"]
-            ax.set_title(mlabel, loc="left", fontweight="bold", fontsize=8, pad=3)
-            ax.set_title(" / ".join(f"{c:+.1f}" for c in ends).replace("-", "−"), loc="right", fontsize=7,
-                         color=tone, pad=3)
-            present = [b for b in sweep if b in cells["base"] or b in cells["L2"]]
-            ax.set_xscale("log")
-            ax.xaxis.set_minor_locator(plt.NullLocator())
-            ticks = present if len(present) <= 3 else [present[0], 100, present[-1]]
-            ax.set_xticks(ticks)
-            ax.set_xticklabels([str(t) for t in ticks])
-            ax.set_xlim(present[0] / 1.35, present[-1] * 1.35)
-            ax.set_ylim(*ylims[ds])
-            ax.grid(axis="y")
-            data[f"{ds}/{m}"] = {**cells, "htcl_minus_base_finished": {int(b): c for b, c in change.items()}}
+            panel = _buffer_panel(ax, runs, rows[i], m, mlabel)
+            if i + 1 < len(rows) and rows[i + 1][0] == ds:  # same buffer axis as the row below: label it once
+                ax.tick_params(axis="x", labelbottom=False)
+            key = f"{ds}/{metric}/{m}" if len({r[3] for r in rows}) > 1 else f"{ds}/{m}"  # old keys for one-metric figures
+            data[key] = panel
         axes[i, 0].set_ylabel(f"{dlabel}\n{ylabel}", labelpad=1)
-    fig.text(0.55, 0.01, "Replay buffer (samples)", ha="center", va="bottom", fontsize=8)
+    fig.text(0.55, 0.01, "Replay buffer (samples, log scale)", ha="center", va="bottom", fontsize=8)
+    top = 1 - 0.05 * 2.85 / height  # keep the legend band the same absolute height as in the 2-row figure
     legend_marks(fig, [("Baseline", dict(color=C_BASE, lw=1.4, marker="o", ms=2.5)),
-                       ("Baseline + HTCL", dict(color=C_OURS, lw=1.4, marker="o", ms=2.5))], y=0.965)
-    fig.tight_layout(h_pad=0.9, w_pad=0.4, rect=(0, 0.045, 1, 0.95))
+                       ("Baseline + HTCL", dict(color=C_OURS, lw=1.4, marker="o", ms=2.5))], y=top - 0.005)
+    fig.tight_layout(h_pad=0.9, w_pad=0.4, rect=(0, 0.045 * 2.85 / height, 1, top))
     finish(fig, fid, data, title, caption,
-           "E7, one training seed. Band: +-1 std over 20 task orders (SplitMNIST HTCL: 20 orders, 15 distinct runs, "
+           "E7, one training seed. Band: +-1 std over 20 task orders (19 for the CIFAR SER baseline at 1000 samples; SplitMNIST HTCL: 20 orders, 15 distinct runs, "
            "since within-group swaps give identical runs). Top right: HTCL - baseline at the smallest / largest "
            "finished buffer. Hollow: unfinished cell (order count shown), left out of that number.",
            group="e7", group_title="Replay-buffer size (E7)", dataset="SplitMNIST, CIFAR-100")
 
 
+MNIST_SWEEP, CIFAR_SWEEP = [30, 50, 100, 200, 500], [50, 200, 1000]
+ACC_ROW = {"splitmnist": ("splitmnist", "SplitMNIST", MNIST_SWEEP, "acc", "final acc. (%)", (70, 100), +1),
+           "cifar100": ("cifar100", "CIFAR-100", CIFAR_SWEEP, "acc", "final acc. (%)", (10, 40), +1)}
+FORG_ROW = {"splitmnist": ("splitmnist", "SplitMNIST", MNIST_SWEEP, "forgetting", "forgetting (pts)", (-5, 35), -1),
+            "cifar100": ("cifar100", "CIFAR-100", CIFAR_SWEEP, "forgetting", "forgetting (pts)", (0, 70), -1)}
+
+
 def fig_buffer() -> None:
     """E7: final accuracy vs replay-buffer size."""
-    _buffer_figure("buffer", "acc", "final acc. (%)", {"splitmnist": (70, 100), "cifar100": (10, 40)}, +1,
-                   "Final accuracy vs replay-buffer size",
+    _buffer_figure("buffer", [ACC_ROW["splitmnist"], ACC_ROW["cifar100"]], "Final accuracy vs replay-buffer size",
                    "Final accuracy vs buffer size, baseline vs + HTCL. Top right: HTCL minus baseline at the "
                    "smallest / largest finished buffer.")
 
 
 def fig_buffer_forgetting() -> None:
     """E7: forgetting vs replay-buffer size."""
-    _buffer_figure("buffer_forgetting", "forgetting", "forgetting (pts)",
-                   {"splitmnist": (-5, 35), "cifar100": (0, 70)}, -1,
+    _buffer_figure("buffer_forgetting", [FORG_ROW["splitmnist"], FORG_ROW["cifar100"]],
                    "Forgetting vs replay-buffer size",
                    "Forgetting vs buffer size, baseline vs + HTCL. Top right: HTCL minus baseline at the "
                    "smallest / largest finished buffer.")
 
+
+def fig_buffer_combined() -> None:
+    """E7: forgetting and final accuracy vs replay-buffer size, SplitMNIST rows first, then CIFAR-100."""
+    _buffer_figure("buffer_combined", [FORG_ROW["splitmnist"], ACC_ROW["splitmnist"],
+                                       FORG_ROW["cifar100"], ACC_ROW["cifar100"]],
+                   "Forgetting and final accuracy vs replay-buffer size",
+                   "Forgetting and final accuracy vs buffer size, baseline vs + HTCL. Top right: HTCL minus "
+                   "baseline at the smallest / largest finished buffer.", height=5.0)
+
+def fig_buffer_wide() -> None:
+    """E7, full width, 2 x (3 + 3): one row per dataset, forgetting (ER, SER, DER) on the left and final
+    accuracy on the right, vs replay-buffer size. The same panels as buffer_combined, laid out flat."""
+    runs = load("e7_buffer")
+    methods = [("er", "ER"), ("ser", "SER"), ("der", "DER")]
+    fig = plt.figure(figsize=(TEXTWIDTH, 2.3))
+    grid = fig.add_gridspec(2, 7, width_ratios=[1, 1, 1, 0.28, 1, 1, 1], left=0.075, right=0.995,
+                            bottom=0.165, top=0.75, wspace=0.14, hspace=0.68)
+    data, heads = {}, {}
+    for i, ds in enumerate(("splitmnist", "cifar100")):
+        for g, spec in enumerate((FORG_ROW[ds], ACC_ROW[ds])):
+            first = None
+            for j, (m, mlabel) in enumerate(methods):
+                ax = fig.add_subplot(grid[i, 4 * g + j], sharey=first)
+                first = first or ax
+                if j:
+                    ax.tick_params(axis="y", labelleft=False)
+                data[f"{ds}/{spec[3]}/{m}"] = _buffer_panel(ax, runs, spec, m, mlabel)
+                heads.setdefault(g, []).append(ax)
+            if g == 0:
+                first.set_ylabel(spec[1], labelpad=2, fontweight="bold")
+    for g, label in ((0, "Forgetting (pts), lower is better"), (1, "Final accuracy (%), higher is better")):
+        boxes = [ax.get_position() for ax in heads[g]]
+        x0, x1 = min(bb.x0 for bb in boxes), max(bb.x1 for bb in boxes)
+        fig.text((x0 + x1) / 2, 0.845, label, ha="center", va="bottom", fontsize=8)
+        fig.text((x0 + x1) / 2, 0.005, "Replay buffer (samples, log scale)", ha="center", va="bottom", fontsize=8)
+    legend_marks(fig, [("Baseline", dict(color=C_BASE, lw=1.4, marker="o", ms=2.5)),
+                       ("Baseline + HTCL", dict(color=C_OURS, lw=1.4, marker="o", ms=2.5))], y=0.905)
+    finish(fig, "buffer_wide", data, "Forgetting and final accuracy vs replay-buffer size (full width)",
+           "Forgetting (left) and final accuracy (right) vs buffer size, one row per dataset. Top right: "
+           "HTCL minus baseline, smallest / largest buffer.",
+           "E7, one training seed. Band: +-1 std over 20 task orders (19 for the CIFAR SER baseline at 1000 "
+           "samples). Same data as buffer_combined.",
+           group="e7", group_title="Replay-buffer size (E7)", dataset="SplitMNIST, CIFAR-100")
+
+
 FIGURES = {"paired_orders": fig_paired_orders, "position": fig_position, "merge_rules": fig_merge_rules,
-           "landscape": fig_landscape, "buffer": fig_buffer, "buffer_forgetting": fig_buffer_forgetting, "knee": fig_knee}
+           "landscape": fig_landscape, "buffer": fig_buffer, "buffer_forgetting": fig_buffer_forgetting,
+           "buffer_combined": fig_buffer_combined, "buffer_wide": fig_buffer_wide,
+           "knee": fig_knee}
 
 if __name__ == "__main__":
     style(base=8.5)

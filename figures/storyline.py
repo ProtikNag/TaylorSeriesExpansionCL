@@ -24,7 +24,7 @@ from plotly.subplots import make_subplots
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "report"))
 
-from acviz import AC, FONT_UI, W_FULL, append_manifest_entry, export_figure, hex_to_rgba, install_template  # noqa: E402
+from acviz import AC, FONT_UI, W_FULL, W_SINGLE_COL, append_manifest_entry, export_figure, hex_to_rgba, install_template  # noqa: E402
 
 OUT = REPO / "report" / "figures" / "storyline"
 HELVETICA = "/System/Library/Fonts/Helvetica.ttc"  # only to measure legend text; the figure itself names Helvetica
@@ -112,7 +112,7 @@ def column(x: float, h: float, hw: float, ry: float) -> str:
 
 
 def draw_method(fig: go.Figure, r: int, col: int, x: float, cell: dict, s: dict,
-                px: tuple[float, float, float]) -> None:
+                px: tuple[float, float, float], strip: bool = True, dot_px: float = DOT_PX) -> None:
     """Accuracy panel: shadow, pills (mean +/- std) with order dots inside and a mean line. Strip: std columns."""
     px_x, px_y, px_s = px
     hw, ry = PILL_PX / px_x, PILL_PX / px_y
@@ -129,22 +129,26 @@ def draw_method(fig: go.Figure, r: int, col: int, x: float, cell: dict, s: dict,
         # order dots inside the pill; translucent, so tied orders (several orders, one accuracy) print darker
         fig.add_trace(go.Scatter(x=[xc] * len(v), y=v, mode="markers",
                                  hoverinfo="skip", cliponaxis=False,
-                                 marker=dict(color=hex_to_rgba(c, DOT_ALPHA), size=DOT_PX, line=dict(width=0))),
+                                 marker=dict(color=hex_to_rgba(c, DOT_ALPHA), size=dot_px, line=dict(width=0))),
                       row=r, col=col)
         fig.add_shape(type="line", x0=xc - hw, x1=xc + hw, y0=mu, y1=mu, row=r, col=col,
                       line=dict(color=DARK[c], width=MEAN_W))
         # std column: same width, tint, outline and end radius as the pill above it
-        fig.add_shape(type="path", path=column(xc, sd, hw, PILL_PX / px_s), row=r + 1, col=col,
-                      fillcolor=hex_to_rgba(c, 0.30), line=dict(color=c, width=0.9))
+        if strip:
+            fig.add_shape(type="path", path=column(xc, sd, hw, PILL_PX / px_s), row=r + 1, col=col,
+                          fillcolor=hex_to_rgba(c, 0.30), line=dict(color=c, width=0.9))
 
 
-def legend(fig: go.Figure) -> None:
-    """Key above the panels, drawn with the same marks as the plot (no Unicode glyphs, no fallback fonts)."""
-    wp, hp = WIDTH - MARGIN["l"] - MARGIN["r"], HEIGHT - MARGIN["t"] - MARGIN["b"]
+def legend(fig: go.Figure, width: int = WIDTH, height: int = HEIGHT, margin: dict = MARGIN,
+           size: float = S_SMALL, keys: tuple = (0, 1, 2, 3, 4), above_px: float = 30, gap: float = 22) -> None:
+    """Key above the panels, drawn with the same marks as the plot (no Unicode glyphs, no fallback fonts).
+
+    keys picks which of the five entries to draw (baseline, + HTCL, mean +/- std, task orders, change)."""
+    wp, hp = width - margin["l"] - margin["r"], height - margin["t"] - margin["b"]
     X, Y = (lambda v: v / wp), (lambda v: v / hp)  # px -> paper units
-    yc = 1 + Y(30)                                    # key centre line, px above the plot area
+    yc = 1 + Y(above_px)                              # key centre line, px above the plot area
     fonts = {False: ImageFont.truetype(HELVETICA, 100, index=0), True: ImageFont.truetype(HELVETICA, 100, index=1)}
-    text_w = lambda t, bold: fonts[bold].getlength(t) * S_SMALL / 100  # noqa: E731  measured advance, px
+    text_w = lambda t, bold: fonts[bold].getlength(t) * size / 100  # noqa: E731  measured advance, px
 
     def pill_glyph(x0: float, c: str, fill_alpha: float = 0.30) -> None:
         h, w = 6.0, PILL_PX
@@ -169,21 +173,22 @@ def legend(fig: go.Figure) -> None:
              (pill_glyph, (AC["text_muted"], 0.15), 8, "mean ± 1 std", False),
              (lambda x0: dots_glyph(x0), (), 11, "task orders", False),
              (lambda x0: shadow_glyph(x0), (), 16, "change with HTCL", False)]
+    items = [items[k] for k in keys]
     widths = [g + 4 + text_w(t, bold) for _, _, g, t, bold in items]
-    gap = 22
     x = (wp - (sum(widths) + gap * (len(items) - 1))) / 2
     for (draw, args, g, text, bold), w in zip(items, widths):
         draw(x, *args)
         fig.add_annotation(x=X(x + g + 4), y=yc, xref="paper", yref="paper", xanchor="left", yanchor="middle",
                            showarrow=False, text=f"<b>{text}</b>" if bold else text,
-                           font=dict(size=S_SMALL, color=AC["text_primary"] if bold else AC["text_muted"]))
+                           font=dict(size=size, color=AC["text_primary"] if bold else AC["text_muted"]))
         x += w + gap
 
 
-def families(fig: go.Figure, dom_x: tuple[float, float], y_strip: float, present: list, plot_h: float) -> None:
+def families(fig: go.Figure, dom_x: tuple[float, float], y_strip: float, present: list, plot_h: float,
+             size: float = S_SMALL, below_px: float = FAMILY_PX) -> None:
     """Under the method names: a thin bracket over each run of methods from one family, its name beneath."""
     to_x = lambda v: dom_x[0] + (v - X_RANGE[0]) / (X_RANGE[1] - X_RANGE[0]) * (dom_x[1] - dom_x[0])  # noqa: E731
-    y = y_strip - FAMILY_PX / plot_h
+    y = y_strip - below_px / plot_h
     tick = 3 / plot_h                                 # bracket ends turn up toward the method names
     runs: list[list] = []
     for x, m, _ in present:                           # METHODS is ordered by family, so runs are contiguous
@@ -197,7 +202,7 @@ def families(fig: go.Figure, dom_x: tuple[float, float], y_strip: float, present
                       path=f"M {x0},{y + tick} L {x0},{y} L {x1},{y} L {x1},{y + tick}")
         fig.add_annotation(x=(x0 + x1) / 2, y=y, xref="paper", yref="paper", xanchor="center", yanchor="top",
                            yshift=-1, showarrow=False, text=name,
-                           font=dict(size=S_SMALL, color=AC["text_muted"]))
+                           font=dict(size=size, color=AC["text_muted"]))
 
 
 def figure(data: dict) -> tuple[go.Figure, dict]:
@@ -264,10 +269,50 @@ def figure(data: dict) -> tuple[go.Figure, dict]:
     return fig, summary
 
 
+# Single-column page-1 version: one benchmark, no std strip (the pill height already is the std).
+SINGLE_KEY = "20ng"
+S1_W, S1_H = W_SINGLE_COL, 192
+S1_MARGIN = dict(l=38, r=4, t=17, b=41)
+S1_LAB, S1_TICK = 8 * PT, 7.5 * PT
+
+
+def figure_single(data: dict, key: str = SINGLE_KEY) -> tuple[go.Figure, dict]:
+    """One accuracy panel at IEEE column width: every method, baseline beside baseline + HTCL."""
+    fig = make_subplots(rows=1, cols=1)
+    plot_w = S1_W - S1_MARGIN["l"] - S1_MARGIN["r"]
+    plot_h = S1_H - S1_MARGIN["t"] - S1_MARGIN["b"]
+    cells = data[key]
+    present = [(i, m, name) for i, (m, name) in enumerate(METHODS) if m in cells]
+    summary = {m: stats(cells[m]) for _, m, _ in present}
+    lo = min(min(cells[m]["base"].min(), cells[m]["htcl"].min()) for _, m, _ in present)
+    hi = max(max(cells[m]["base"].max(), cells[m]["htcl"].max()) for _, m, _ in present)
+    y0, y1 = lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.05
+    y0 = min(y0, np.floor(lo / 10) * 10)             # the axis starts on a labelled tick
+    px = (plot_w / (X_RANGE[1] - X_RANGE[0]), plot_h / (y1 - y0), 1.0)
+    for x, m, _ in present:
+        draw_method(fig, 1, 1, x, cells[m], summary[m], px, strip=False, dot_px=3.4)
+    fig.update_yaxes(range=[y0, y1], dtick=10, showgrid=True, gridcolor=AC["grid"], gridwidth=0.6, zeroline=False,
+                     showline=True, linecolor=AC["axis"], linewidth=0.8, ticks="outside", ticklen=2,
+                     tickcolor=AC["axis"], tickfont=dict(size=S1_TICK, color=AC["text_muted"]),
+                     title=dict(text="Final accuracy (%)", font=dict(size=S1_LAB), standoff=2))
+    fig.update_xaxes(range=X_RANGE, tickvals=[x for x, _, _ in present], ticktext=[n for _, _, n in present],
+                     ticks="", showgrid=False, tickangle=0, zeroline=False, showline=False,
+                     tickfont=dict(size=S1_LAB, color=AC["text_primary"]))
+    families(fig, fig.get_subplot(1, 1).xaxis.domain, 0.0, present, plot_h, size=S1_LAB, below_px=19)
+    legend(fig, S1_W, S1_H, S1_MARGIN, size=S1_LAB, keys=(0, 1, 3), above_px=11, gap=14)
+    fig.update_layout(showlegend=False, margin=S1_MARGIN, plot_bgcolor=AC["bg"], paper_bgcolor=AC["bg"],
+                      font=dict(family=FONT_UI, size=S1_TICK, color=AC["text_primary"]))
+    return fig, summary
+
+
 def main() -> None:
     """Load, draw, export PNG/SVG/PDF, register."""
     install_template()
-    fig, summary = figure(load())
+    data = load()
+    one, _ = figure_single(data)
+    single = export_figure(one, OUT / "storyline_single", S1_W, S1_H, label="single column (Fig. 1)")
+    one.write_image(OUT / "storyline_single.pdf", width=S1_W, height=S1_H)
+    fig, summary = figure(data)
     variant = export_figure(fig, OUT / "storyline", WIDTH, HEIGHT, label="full")
     fig.write_image(OUT / "storyline.pdf", width=WIDTH, height=HEIGHT)
     (OUT / "storyline_stats.json").write_text(json.dumps(summary, indent=2) + "\n")
@@ -277,7 +322,7 @@ def main() -> None:
         caption="Six learners on four datasets over many task orders, baseline vs baseline + HTCL: mean ± std.",
         details="One paper-wide training seed; HTCL k=2, L=2. HTCL is identical for orders that differ only by "
                 "swaps inside a window (n_unique_htcl in storyline_stats.json).",
-        variants=[variant], dataset="SplitMNIST, Cora, 20NG, CIFAR-100", model="per dataset")
+        variants=[single, variant], dataset="SplitMNIST, Cora, 20NG, CIFAR-100", model="per dataset")
     print(OUT / "storyline.png")
 
 

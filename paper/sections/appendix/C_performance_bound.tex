@@ -5,20 +5,20 @@ This appendix states the guarantee behind the order search and models how its be
 
 \begin{theorem}[Performance bound, formal version of Theorem~\ref{thm:perf-bound-main}]
 \label{prop:group_vs_random}
-Let the $\ntasks$ tasks of a sequence be partitioned into $\ngroups$ disjoint groups $\G_1, \ldots, \G_\ngroups$ of size $\gsize$, with $\ntasks \approx \ngroups \gsize$. For each group $\G_t$, let $\gpermset_t$ be the set of its $\gsize!$ orders, and let
-$\Acc_t^{(\gperm)} = \frac{1}{\gsize} \sum_{\tsk \in \G_t} \Eval_{\tsk}\bigl(\wl^{(t,\gperm)}\bigr)$
-be the average accuracy on the tasks of $\G_t$ of the model $\wl^{(t,\gperm)}$ trained on them in the order $\gperm$. Let $\AccH(\G_t)$ be the same quantity for the order that \htcl selects. If each $\gperm_t$ is drawn uniformly at random from $\gpermset_t$, then
+Let the $\ntasks$ tasks of a sequence be partitioned into $\ngroups$ disjoint groups $\G_1, \ldots, \G_\ngroups$ of size $\gsize$, with $\ntasks \approx \ngroups \gsize$. For each group $\G_s$, let $\gpermset_s$ be the set of its $\gsize!$ orders, and let
+$\Acc_{\G_s}^{(\gperm)} = \frac{1}{\gsize} \sum_{\tsk \in \G_s} \Eval_{\tsk}\bigl(\wl^{(s,\gperm)}\bigr)$
+be the average accuracy on the tasks of $\G_s$ of the model $\wl^{(s,\gperm)}$ trained on them in the order $\gperm$. Let $\AccH(\G_s)$ be the same quantity for the order that \htcl selects. If each $\gperm_s$ is drawn uniformly at random from $\gpermset_s$, then
 \[
-\sum_{t=1}^{\ngroups} \AccH(\G_t) \geq \E_{\gperm_1, \ldots, \gperm_\ngroups}\!\left[\sum_{t=1}^{\ngroups} \Acc_t^{(\gperm_t)}\right].
+\sum_{s=1}^{\ngroups} \AccH(\G_s) \geq \E_{\gperm_1, \ldots, \gperm_\ngroups}\!\left[\sum_{s=1}^{\ngroups} \Acc_{\G_s}^{(\gperm_s)}\right].
 \]
 \end{theorem}
 
 \begin{proof}
-\htcl selects the order with the highest accuracy on the group, so for every group and every order $\gperm_t \in \gpermset_t$,
+\htcl selects the order with the highest accuracy on the group, so for every group and every order $\gperm_s \in \gpermset_s$,
 \[
-\AccH(\G_t) = \max_{\gperm \in \gpermset_t} \Acc_t^{(\gperm)} \geq \Acc_t^{(\gperm_t)}.
+\AccH(\G_s) = \max_{\gperm \in \gpermset_s} \Acc_{\G_s}^{(\gperm)} \geq \Acc_{\G_s}^{(\gperm_s)}.
 \]
-Summing over the $\ngroups$ groups gives $\sum_t \AccH(\G_t) \geq \sum_t \Acc_t^{(\gperm_t)}$ for every choice of $(\gperm_1, \ldots, \gperm_\ngroups)$. The left-hand side does not depend on this choice, so taking the expectation over uniformly random orders preserves the inequality.
+Summing over the $\ngroups$ groups gives $\sum_s \AccH(\G_s) \geq \sum_s \Acc_{\G_s}^{(\gperm_s)}$ for every choice of $(\gperm_1, \ldots, \gperm_\ngroups)$. The left-hand side does not depend on this choice, so taking the expectation over uniformly random orders preserves the inequality.
 \end{proof}
 
 In practice the maximum is taken on validation data, so the bound holds for validation accuracy and carries over to test accuracy up to the gap between the two.
@@ -36,7 +36,7 @@ against $\ntasks$ for a single pass, and $C(\gsize+1)/C(\gsize) = \gsize + 1$.
 
 \textbf{Performance.} Let
 \[
-\AccHcum(\gsize) := \frac{1}{\ntasks} \sum_{t=1}^{\ngroups} |\G_t| \max_{\gperm \in \gpermset_t} \Acc_t^{(\gperm)}
+\AccHcum(\gsize) := \frac{1}{\ntasks} \sum_{s=1}^{\ngroups} |\G_s| \max_{\gperm \in \gpermset_s} \Acc_{\G_s}^{(\gperm)}
 \]
 be the task-weighted accuracy of the selected orders, so that its scale does not depend on $\gsize$, and let $\Delta_{\Acc}(\gsize) := \AccHcum(\ntasks) - \AccHcum(\gsize)$ be the gap to the best order of the whole sequence, with worst case $\Delta_{\Acc,\max} := \Delta_{\Acc}(1)$.
 
@@ -50,7 +50,8 @@ be the task-weighted accuracy of the selected orders, so that its scale does not
 \]
 for a constant $\mathcal{C} > 0$, where $(\gsize!)^{\ntasks/\gsize}$ counts the orders that respect the group boundaries.
 
-\begin{proposition}[Heuristic trade-off, formal version of Proposition~\ref{thm:tradeoff-main}]
+\begin{proposition}[Complexity--performance trade-off, heuristic]
+\label{thm:tradeoff-main}
 Under Assumptions (i) and (ii), and for group sizes that divide $\ntasks$, moving from $\gsize$ to a multiple $\gsize'$ multiplies the cost by $C(\gsize')/C(\gsize) = \gsize'!/\gsize!$, while its gain is $\mathcal{C}\, \Delta_{\Acc,\max}\, (\kappa(\gsize') - \kappa(\gsize)) \le \mathcal{C}\, \Delta_{\Acc,\max}\, \kappa(\gsize')$.
 \end{proposition}
 
@@ -59,3 +60,25 @@ The cost ratio follows from~\eqref{eq:complexity}, since $C(\gsize) \approx \nta
 \end{proof}
 
 The coverage $\kappa(\gsize)$ stays a vanishing fraction until $\gsize$ approaches $\ntasks$. For ten tasks, $\kappa(2) \approx 9 \times 10^{-6}$ and $\kappa(5) \approx 4 \times 10^{-3}$. Under this model, enlarging a small group closes almost none of the gap to the best overall order, while every step multiplies the cost, so the order search is worth running only in small groups. The model does not explain the gain that \htcl obtains at $\gsize = 1$ and $\gsize = 2$. That gain comes from the consolidation itself, which the model leaves out, as Appendix~\ref{app:break-even-point} shows.
+
+\subsection{Proof of Proposition~\ref{prop:invariance}}
+\label{app:invariance-proof}
+
+Fix two sequences $\perm(i)$ and $\perm(i')$ that differ only by reordering tasks inside groups, so that every group $\G_s$ holds the same tasks under both. Run \htcl on each with the same seed. Let the state before group $s$ be
+\[
+\Theta_{s-1} = \bigl(\whT{1}{s-1},\, \beta_{s-1},\, \replaybuf_{s-1},\, \rho_{s-1}\bigr),
+\]
+the hierarchical model, the state of the base learner, the reservoir and the random state. We show by induction that $\Theta_s$ is the same under both sequences for every $s$. The deployed model $\whT{1}{s}$ is part of $\Theta_s$, which proves the proposition.
+
+\emph{Base case.} Before the first group, both runs hold the same random initialization $\whT{1}{0}$, the same initial state of the base learner, an empty reservoir and the same random state, since they use the same seed.
+
+\emph{Induction step.} Suppose $\Theta_{s-1}$ is the same under both sequences. We follow group $s$ through the two phases of Section~\ref{sec:htcl_framework}.
+\begin{enumerate}
+\item \emph{Training during arrival.} The local model trains on the tasks of $\G_s$ in their arrival order, which differs between the runs. This training does not reach the rest of the group, because the order search restores the random state to $\rho_{s-1}$ and the base learner to $\beta_{s-1}$, and trains every candidate from $\whT{1}{s-1}$.
+\item \emph{Candidates.} The set $\gpermset_s$ depends only on the tasks of $\G_s$, and \htcl enumerates it in lexicographic order of task identifiers, so both runs train the same candidates in the same sequence. Every candidate starts from the same $\whT{1}{s-1}$ and $\beta_{s-1}$, and the candidates draw from one random stream that starts at the same $\rho_{s-1}$. By (A4), each candidate $\wl^{(s,\gperm)}$ is the same in both runs.
+\item \emph{Selection.} The validation accuracies $\Eval_{\G_s}(\wl^{(s,\gperm)})$ are therefore the same, and the tie rule picks the first maximizer in the fixed order, so both runs select the same $\gperm^{*}$, the same local model $\wlT{s}$ and the same state $\beta_s$ of the base learner.
+\item \emph{Merge.} The merge data and the data for the batch-norm statistics are assembled in order of task identifier, not in arrival order. The gradient, the Fisher matrix, the merge candidates and their validation accuracies on $\G_1 \cup \cdots \cup \G_s$ are therefore the same, and so is the deployed model $\whT{1}{s}$. At $s = 1$, both runs deploy the same $\wlT{1}$.
+\item \emph{Reservoir.} The samples of $\G_s$ enter the reservoir in the order $\gperm^{*}$, the same in both runs, and reservoir sampling draws from the same random state, so $\replaybuf_s$ and $\rho_s$ are the same.
+\end{enumerate}
+Hence $\Theta_s$ is the same under both sequences, which completes the induction.
+

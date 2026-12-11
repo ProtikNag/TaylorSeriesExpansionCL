@@ -1,0 +1,21 @@
+{
+ "provenance": {
+  "source": "results/cluster/e9_imagenet_runs (cluster/results 0b9f02c6)",
+  "note": "single training seed; spread is over task orders"
+ },
+ "er": {
+  "htcl_higher": 20
+ },
+ "ser": {
+  "htcl_higher": 20
+ },
+ "der": {
+  "htcl_higher": 20
+ },
+ "ewc": {
+  "htcl_higher": 20
+ },
+ "sr": {
+  "htcl_higher": 20
+ }
+}

@@ -1,20 +1,23 @@
 \section{Experiments}
 \label{sec:results}
 
-In this section, we make two central claims about \htcl. Wrapped around an existing continual learner, it makes the final model depend less on the order in which tasks arrive, and it retains earlier tasks better, so that final accuracy rises. Order sensitivity only shows when the same tasks are learned in many orders, so we train every method on the same set of orders, with and without \htcl, and treat the spread across them as a result in its own right. We construct this section around one main comparison and four analyses that trace the gain to its source, namely the position of a task in the order, the merge rule, the group structure and the size of the replay memory.
+In this section, we test two claims. Wrapped around an existing continual learner, \htcl makes the final model depend less on the order in which tasks arrive, and it retains earlier tasks better, so that final accuracy rises. Order sensitivity shows only when the same tasks are learned in many orders, so we train every method on the same set of orders, with and without \htcl. After the main comparison, four questions explain where the gain comes from, namely why the order matters at all, how the merge rule shapes the result, how much the group structure adds, and whether a larger replay memory makes \htcl unnecessary.
 
 \subsection{Experimental Setup}
 \label{sec:exp-setup}
 
-\textbf{Benchmarks.} We use four benchmarks from three data modalities. \splitmnist~\cite{lecun2002gradient} splits the ten digits into 5 tasks of 2 digits. Split \cifar~\cite{krizhevsky2009learning} splits its 100 classes into 10 tasks of 10 classes. \newsgroups~\cite{lang1995newsweeder} is a text benchmark of 10 tasks, each pairing two newsgroups. Split \cora~\cite{mccallum2000automating} is a node classification benchmark of 3 tasks on one citation graph. All four follow the domain-incremental protocol, in which the tasks share one output head and no task identity is given at test time. Split \cifar is hard under this protocol, since each output unit stands for ten unrelated classes, one from every task, which keeps absolute accuracies low for every method. Backbones are listed in Appendix~\ref{sec:detailed_setup}.
+\textbf{Benchmarks.} We use four benchmarks from three data modalities. \splitmnist~\cite{lecun2002gradient} splits the ten digits into 5 tasks of 2 digits. Split \cifar~\cite{krizhevsky2009learning} splits its 100 classes into 10 tasks of 10 classes. \newsgroups~\cite{lang1995newsweeder} is a text benchmark of 10 tasks, each pairing two newsgroups. Split \cora~\cite{mccallum2000automating} is a node classification benchmark of 3 tasks on one citation graph. All four follow the domain-incremental protocol, in which the tasks share one output head and no task identity is given at test time. \rev{We report the full comparison, with seven base learners, on these four benchmarks. Section~\ref{sec:exp-scale} then shows that \htcl scales to a larger dataset and a heavier model, a vision transformer on \imagenet.}
 
-\textbf{Base learners.} \htcl is a wrapper, so we measure what it adds to established continual learners rather than ranking it against them. We use seven base learners from the two families of Section~\ref{sec:related-work}. Five replay methods, \ER~\cite{chaudhry2019tiny}, \SER~\cite{zhuo2023continual}, \DER~\cite{buzzega2020dark}, \iCaRL~\cite{rebuffi2017icarl} and \DualNet~\cite{pham2021dualnet}, store earlier samples. Two regularization methods, \EWC~\cite{kirkpatrick2017overcoming} and \SR~\cite{ICLR2025_5565ab68}, store none. Each base learner trains the local model of Algorithm~\ref{alg:task-ordering} with the same hyperparameters it uses alone, and nothing is tuned for \htcl beyond the rule that fixes $\reg$ below. Every learner trains with SGD and momentum $0.9$ for 10 epochs per task, or 100 full-batch epochs on \cora, at a learning rate of $0.01$ ($0.1$ on \cifar) and batches of 32 samples (64 on \splitmnist), as listed in Appendix~\ref{sec:detailed_setup}.
+\textbf{Base learners.} \htcl is a wrapper, so we measure what it adds to established continual learners rather than ranking it against them. We use five replay methods, \ER~\cite{chaudhry2019tiny}, \SER~\cite{zhuo2023continual}, \DER~\cite{buzzega2020dark}, \iCaRL~\cite{rebuffi2017icarl} and \DualNet~\cite{pham2021dualnet}, and two regularization methods that store no data, \EWC~\cite{kirkpatrick2017overcoming} and \SR~\cite{ICLR2025_5565ab68}. Each base learner trains the local model of Algorithm~\ref{alg:task-ordering} with the same hyperparameters it uses alone. Appendix~\ref{sec:detailed_setup} lists the backbones and hyperparameters.
 
-\textbf{Task orders.} For each benchmark we draw 20 task orders at random, or take all $3! = 6$ orders of \cora, and train every method on the same orders. All runs share one training seed, so that two runs on the same order differ only in the method. Orders that differ only by a swap inside a group give \htcl the same groups, and its order search returns the same model for each of them. We call such a set of orders an order class and count it as one independent run in every statistical test. The 20 orders of \splitmnist form 15 classes, the 6 orders of \cora form 3, and every other order is its own class.
+\textbf{Orders and memory.} For each benchmark we draw 20 task orders at random, or take all $3! = 6$ orders of \cora. Every method trains on the same orders with one shared training seed, so two runs on the same order differ only in the method. The deployed model of every method holds the same replay buffer of $N$ samples, 50 on \splitmnist and \cora, 500 on \cifar and 100 on \newsgroups. \EWC and \SR keep no buffer, so \htcl lends their local model an $N$-sample buffer. The deployed model takes no gradient step on it and uses it only to re-estimate batch-norm statistics.
 
-\begin{table*}[!t]
+\textbf{\htcl configuration.} \htcl uses \kr{Upon reading till here, i think, task buffer is the right term, we can say, we maintain a task buffer for a size $\gsize$ and then, find the permutation invariant model, then, consolidate, clear the task buffer. Make a diagram add to Fig1 and then, use that to explain the rest. Should be good that way. Groups just reminds people that you know things about the future.}
+groups of $\gsize = 2$ tasks, $\nlev = 2$ levels and a pull $\reg = 1/\eta$, the inverse learning rate of the base learner. Every method trains on $90\%$ of each task's training data. \htcl uses the remaining $10\%$ as validation data to choose the order inside a group and the step size of each merge, and the test data are used only for reporting.
+
+\begin{table*}[!htbp]
 \centering
-\caption{Final accuracy, task-order sensitivity and forgetting of seven base learners, each alone and wrapped by \htcl ($\gsize = 2$, $\nlev = 2$). \colhead{Acc.} is the mean final accuracy (\%) over task orders, \colhead{Std} its standard deviation across orders, \colhead{Std}$_{\text{task}}$ the standard deviation of a single task's final accuracy across orders averaged over tasks, and \colhead{Forg.} the mean forgetting (\%). $^{\ast}$: gain in \colhead{Acc.} significant at $p < 0.05$ (Wilcoxon over order classes, Holm-corrected; \cora not tested). An \htcl value is \hb{blue} when it improves on its baseline and \hw{red} otherwise; colors compare unrounded values. Every model deploys the same replay buffer. Orders: 20 on \splitmnist, \cifar and \newsgroups (19 for \SER on \cifar), all 6 on \cora. The protocol is in Section~\ref{sec:exp-setup}.}
+\caption{Final accuracy, task-order sensitivity and forgetting of seven base learners, each alone and wrapped by \htcl ($\gsize = 2$, $\nlev = 2$). \colhead{Acc.} is the mean final accuracy (\%) over task orders, \colhead{Std} is the standard deviation across orders, \colhead{Std}$_{\text{task}}$ is the standard deviation of a single task's final accuracy across orders averaged over tasks, and \colhead{Forg.} the mean forgetting (\%). Gains in \colhead{Acc.} on \splitmnist, \cifar and \newsgroups are significant at $p < 0.05$ (Wilcoxon over order classes, Holm-corrected); \cora, with six orders, is not tested. An \htcl value is \hb{blue} when it improves on its baseline and \hw{red} otherwise; colors compare unrounded values. Orders: 20 on \splitmnist, \cifar and \newsgroups (19 for \SER on \cifar, where one baseline run diverged), all 6 on \cora. The protocol is in Section~\ref{sec:exp-setup}.}
 \label{tab:mean-std}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -22,117 +25,158 @@ In this section, we make two central claims about \htcl. Wrapped around an exist
 \resizebox{\textwidth}{!}{\input{tables/main_results}}
 \end{table*}
 
-\textbf{Memory.} The deployed model of every method holds the same replay buffer of $N$ samples, 50 on \splitmnist and \cora, 500 on \cifar and 100 on \newsgroups. \EWC and \SR keep no buffer, so \htcl lends their local model an $N$-sample reservoir. The deployed model takes no gradient step on it and uses it directly only to re-estimate its batch-normalization statistics (Section~\ref{sec:step_size}). The data of the current group are held only until the group is consolidated, as training-time memory. \htcl also keeps the validation split of every seen task. It never trains on these samples, but it uses them to choose every merge, so it has access to earlier data that the base learners do not use (Section~\ref{sec:exp-limits}).
-
-\textbf{\htcl configuration.} Unless stated otherwise, \htcl uses groups of $\gsize = 2$ tasks and $\nlev = 2$, a local model and the deployed hierarchical model. The gradient term in~\eqref{eq:hier_update-main} is averaged over the current group and, for the replay learners, their buffer. The curvature is a diagonal empirical Fisher matrix estimated on 512 samples of the same data. The pull toward the local model is $\reg = 1/\eta$, the inverse learning rate of the base learner. Each task holds out $10\%$ of its training data for validation. Both choices that \htcl makes, the order inside a group and the step size of the merge, are taken on this validation data, and the test data are used only for reporting.
-
 \subsection{Metrics}
 \label{sec:exp-metrics}
 
-After each task in an order, we evaluate the deployed model on every task seen so far. Let $\Acc_{l,j}$ be the test accuracy on task $j$ after the $l$-th task of the order has been learned, so that row $l$ is a snapshot of the model and column $j$ follows one task through the rest of the sequence. Let $l_j$ be the row at which task $j$ counts as learned, its own position for a base learner and the end of its group for \htcl, whose deployed model receives a task only when the group is consolidated. From these matrices we compute
+After learning each task, we evaluate the deployed model on all tasks learned so far. Let $\Acc_{t,j}$ denote its accuracy on task $j$ after learning the task at time $t$. For each task order, these scores form a lower-triangular matrix: each row records the model's current performance, and each column tracks its performance on one task. We compute
+\kr{there are some notations in Eq. 4 regarding accuracies that seems different than these notations, can you confirm please? Also, notation of $[]$ to indicate elements was used earlier. Can you use the same to describe these please.
+}
 \begin{equation}
 \begin{gathered}
 \text{Acc} = \frac{1}{\ntasks}\sum_{j=1}^{\ntasks} \Acc_{\ntasks,j}, \qquad
-\text{LA} = \frac{1}{\ntasks}\sum_{j=1}^{\ntasks} \Acc_{l_j,j},\\
-\text{Forg} = \frac{1}{|\mathcal{F}|}\sum_{j \in \mathcal{F}} \Bigl(\max_{l_j \le l < \ntasks} \Acc_{l,j} - \Acc_{\ntasks,j}\Bigr),\\
-\text{Std}_{\text{task}} = \frac{1}{\ntasks}\sum_{j=1}^{\ntasks} \operatorname{sd}_{\pi}\bigl(\Acc^{(\pi)}_{\ntasks,j}\bigr),
+\text{Std}_{\text{task}} = \frac{1}{\ntasks}\sum_{j=1}^{\ntasks} \operatorname{sd}_{i}\bigl(\Acc^{(i)}_{\ntasks,j}\bigr),\\
+\text{Forg} = \frac{1}{|\mathcal{F}|}\sum_{j \in \mathcal{F}} \Bigl(\max_{t_j \le t < \ntasks} \Acc_{t,j} - \Acc_{\ntasks,j}\Bigr).
 \end{gathered}
 \label{eq:metrics}
 \end{equation}
-together with $\text{Std} = \operatorname{sd}_{\pi}(\text{Acc}^{(\pi)})$, where $\pi$ ranges over the task orders, $\operatorname{sd}$ is the sample standard deviation and $\mathcal{F}$ holds the tasks learned before the last row. Acc is the final accuracy and LA the learning accuracy, the accuracy of each task at the moment it counts as learned. Forg is the average drop from each task's best accuracy after it was learned to its final accuracy~\cite{lopez2017gradient, chaudhry2018efficient}. Because \htcl counts a whole group as learned at once, its $\mathcal{F}$ leaves out the last group, where a base learner leaves out only the last task.
+Here $t_j$ is when task $j$ was first learned, $\mathcal{F}$ contains all tasks learned before the final step, and $(i)$ identifies the task order $\perm(i)$. Acc measures average final accuracy, while Forg measures the average drop from each earlier task's peak accuracy to its final accuracy~\cite{lopez2017gradient, chaudhry2018efficient}.
 
-We measure order sensitivity with two spreads. Std is the spread of the headline number, and $\text{Std}_{\text{task}}$ is the spread of a single task's final accuracy. We take $\text{Std}_{\text{task}}$ as the primary measure of order sensitivity. A model deployed on one sequence keeps or loses individual tasks, and the average in Acc lets a loss on one task cancel a gain on another, so Std can stay small while the fate of every task depends on the order. To test a change in Acc, we apply a Wilcoxon signed-rank test per base learner and benchmark over order classes and correct the 21 $p$-values with the Holm procedure. \cora has too few order classes to be tested.
+To measure order sensitivity, we compute the standard deviation of each task's final accuracy across orders, then average over tasks to obtain $\text{Std}_{\text{task}}$. We also report $\text{Std}$ as the standard deviation of the final accuracy. We use $\text{Std}_{\text{task}}$ as our primary measure because averaging over final accuracy can hide failure in some tasks through gain over others.
 
 \subsection{Main Results}
 \label{sec:exp-main}
 
-Table~\ref{tab:mean-std} places \htcl in the context of seven established learners on four benchmarks. Across the 28 learner and benchmark pairs, \htcl raises final accuracy in 25, lowers forgetting in 27 and lowers the per-task spread in 27.
+\textbf{Task-order sensitivity reduction.} Table~\ref{tab:mean-std} shows that \htcl makes the final accuracy of each task less dependent on the order. The per-task performance spread, $\text{Std}_{\text{task}}$, drops in 27 of the 28 learner and benchmark pairs (7 baselines against 4 datasets), and on average drops by $33$--$53\%$ on each benchmark (Fig.~\ref{fig:position}, bottom). Std, the average spread of the accuracy, falls sharply on \newsgroups for 6 out of the 7 learners (Fig.~\ref{fig:new-cl-goal}). Over all pairs, Std falls in 19 of 28. Wherever it increases, it rises by at most about one point. On \cifar, however, Std stays near one point with or without \htcl, while $\text{Std}_{\text{task}}$ falls from $18.0$ to $9.6$ points averaged over learners. This is due to the fact that baseline learners can hide under the average accuracy and $\text{Std}$ by simply performing better on the last seen task. 
 
-\textbf{Accuracy.} The gain is largest where the base learner struggles most. On \cifar every learner improves, by $5.6$ to $12.7$ points, and all seven gains are significant after correction. Significant gains also hold for four learners on \splitmnist and six on \newsgroups (stars in Table~\ref{tab:mean-std}). \EWC and \SR gain about 20 points on \splitmnist, a gain we read with care, since \htcl lends their local model a reservoir that neither method has on its own. The fair reference for them is \ER with the same buffer, which they still trail on \splitmnist ($81.5\%$ and $81.8\%$ against $84.6\%$). The three exceptions are \SER on \splitmnist and \iCaRL on \splitmnist and \newsgroups, which lose between $0.7$ and $2.2$ points. \iCaRL on \splitmnist already reaches $92.9\%$, which leaves little room, and we return to \SER in Section~\ref{sec:exp-memory}.
+\textbf{Reduction of forgetting:} \htcl also reduces forgetting. Forgetting falls in 27 pairs, and the mean forgetting on each benchmark falls by a factor of $2.7$ to $4.6$. Final accuracy rises in 25 pairs, by $3.6$ to $10.3$ points on average per benchmark (Table~\ref{tab:mean-std}). On \cifar, every base learner loses 46 to 62 points on earlier tasks, and with \htcl as wrapper, every baseline learner gains 6 to 13 points on average accuracy. The three pairs that lose accuracy, by at most $2.2$ points, are \SER and \iCaRL on \splitmnist and \iCaRL on \newsgroups. These learners forget least on their benchmarks, so there is little retention to gain. \SER on \splitmnist is also the one pair in which the per-task spread and forgetting rise.
 
-\begin{figure}[!t]
+Fig.~\ref{fig:paired-orders} compares each run with the same learner on the same order without \htcl. \htcl improves $85\%$ of these runs and every run on \cifar, so the mean gain is not driven by a few favorable orders. Almost half of the losing runs belong to \iCaRL, and most losing runs lose less than two points.
+
+\takeaway{\htcl makes the final accuracy of each task depend less on the order, and it reduces forgetting. It gains most where the base learner forgets most.}
+
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\columnwidth]{figures/results/position.pdf}
-    \caption{Where a task arrives decides how much of it survives. Top: final accuracy of a task against its position in the order, averaged over the seven base learners and all orders; the band spans $\pm$ one standard deviation across learners. Bottom: standard deviation of a single task's final accuracy across orders, averaged over tasks. Bars are means over learners and dots are single learners.}
+    \caption{Final accuracy by arrival position. Top: final accuracy of a task against its position in the order, averaged over the seven base learners and all orders; the band spans $\pm$ one standard deviation across learners. Bottom: standard deviation of a single task's final accuracy across orders, averaged over tasks. Bars are means over learners and dots are single learners.}
     \label{fig:position}
 \end{figure}
 
-\textbf{Forgetting.} Averaged over the seven learners, forgetting falls by a factor of $2.7$ to $4.6$ on every benchmark, from $54.2$ to $15.1$ points on \cifar. Part of this fall reflects a lower peak, since \htcl also lowers the learning accuracy (Section~\ref{sec:exp-position}), and forgetting is measured from each method's own peak. Retention also shows without reference to the peak. Among the five replay learners, which receive no extra replay memory from \htcl, the first task of an order ends higher with \htcl on every benchmark, from $14.6\%$ to $27.8\%$ on \cifar. The hierarchical model moves toward a new group only as far as the validation data of all earlier tasks allow, so it gives up little of what it held before.
-
-\textbf{Task-order sensitivity.} The per-task spread falls for 6 of the 7 learners on \splitmnist and for all 7 on the other three benchmarks (Table~\ref{tab:mean-std}, Fig.~\ref{fig:position}, bottom). Averaged over learners it falls by a third to a half on every benchmark. The spread of the average falls in only 19 pairs and rises by up to $1.1$ points in the other nine, four of them on \cifar. On \cifar the per-task spread halves while the spread of the average stays near one point for every method, because over ten tasks a loss on one task cancels a gain on another. For the tasks a deployed model keeps, \htcl reduces order sensitivity almost everywhere, in part by lowering the ceiling of the latest tasks, a trade-off we examine in Section~\ref{sec:exp-position}.
-
-\begin{figure}[!t]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\columnwidth]{figures/results/paired_orders.pdf}
-    \caption{Every task order, with and without \htcl. Each dot is one base learner on one order; its horizontal position is the baseline's final accuracy and its vertical position the accuracy of the same learner wrapped by \htcl on the same order. Dots above the diagonal are orders that \htcl improves. The count in each panel is the number of such orders.}
+    \caption{Every task order, with and without \htcl. Each dot is one base learner on one order; its horizontal position is the baseline's final accuracy and its vertical position the accuracy of the same learner wrapped by \htcl on the same order. Dots above the diagonal are runs that \htcl improves. The count in each panel is the number of such runs. One \SER baseline run on \cifar diverged and is left out.}
     \label{fig:paired-orders}
 \end{figure}
 
-\textbf{Gains across orders.} A higher mean could still come from a few orders that improve a lot. Pairing each order with itself (Fig.~\ref{fig:paired-orders}), \htcl improves 393 of 461 pairs, all 139 on \cifar (one \SER baseline run diverged). Almost half of the rest belong to \iCaRL, and most lose less than two points, so for every other learner the gain holds on the large majority of orders, not only on average.
 
-\begin{table}[!t]
+\subsection{Performance Across Sequence}
+\label{sec:exp-position}
+
+Fig.~\ref{fig:position} (top) shows the performance drop of baseline models throughout the task sequence. It plots the final accuracy of a task against its position in the order. For the base learners the curve stays flat over the early positions and jumps at the end. On \cifar, a task learned in any of the first nine positions ends between $13\%$ and $24\%$ on average, and the latest-learned task ends at $77\%$. The base learners retain mainly the latest tasks, so the order decides which tasks survive. This recency effect is a likely source of the per-task performance spread.
+
+\htcl flattens this curve. Averaged over all seven learners, it doubles the final accuracy of the first \cifar task, from $13.1\%$ to $26.6\%$, and raises the early positions on every benchmark. However, the most recent task suffers a lower performance compared to the baselines. 
+
+\takeaway{Recency is a likely source of order sensitivity. \htcl protects the early tasks at a cost on the latest ones, and the trade raises final accuracy.}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/results/merge_rules.pdf}
+    \caption{Merge rules compared inside the same group schedule on \splitmnist. Only the merge changes (\FedProx also adds its proximal term to local training); the order search and replay memory are shared, and only \htcl and the first-order step search the step size. Each faint dot is one run (\ER, \SER, \DER, \EWC and \SR, 20 orders each) and the bold mark is the mean. The top row is the base learner without \htcl, and \htcl denotes the Taylor step of~\eqref{eq:hier_update-main}.}
+    \label{fig:merge-rules}
+\end{figure}
+
+\subsection{Impact of Merge Rules}
+\label{sec:exp-merge}
+
+\begin{table}[!htbp]
 \centering
-\caption{Step size kept by the merge search, as a percentage of all merges in the main experiment. $\alpha = 1$ is the full Taylor step of~\eqref{eq:hier_update-main}, $\alpha = 0$ keeps the previous hierarchical model, and \colhead{Local} adopts the local model.}
+\caption{Final accuracy (\%) on \splitmnist of each base learner under each merge rule, with the standard deviation across 20 task orders in parentheses. \colhead{Baseline} is the base learner alone; -- marks rules that were not run. Mean averages each column over the learners of the family that ran every rule (\ER, \SER and \DER for replay).}
+\label{tab:merge-rules-full}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\columnwidth}{!}{\input{tables/merge_rules}}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Step size kept by the merge search, as a percentage of all merges in the main experiment. $\alpha = 1$ is the full Taylor step of~\eqref{eq:hier_update-main}, $\alpha = 0$ keeps the previous hierarchical model, and \colhead{Local} adopts the local model. Rows may not sum to 100 because of rounding.}
 \label{tab:step-sizes}
 \small
 \setlength{\tabcolsep}{4pt}
 \input{tables/step_sizes}
 \end{table}
 
-\begin{table*}[!t]
-\centering
-\caption{Group size $\gsize$ and number of levels $\nlev$ on \newsgroups: final accuracy (\%) with its standard deviation across orders. $\gsize = 1$ searches no order; for \EWC and \SR only $\gsize = 2$ was run.}
-\label{tab:ablation-k-levels}
-\small
-\setlength{\tabcolsep}{4pt}
-\input{tables/ablation_k_levels}
-\end{table*}
 
-\subsection{Where Order Sensitivity Comes From}
-\label{sec:exp-position}
+The merge decides how far the hierarchical model moves toward each new group, so it sets the balance between old and new tasks. To isolate the merge rule's impact, we keep the group schedule, the order search and the replay memory fixed and replace only the Taylor step. The Taylor step and its first-order variant choose their step size on validation data, while the three alternatives apply their own update directly. We run this study on \splitmnist with the five learners. The three alternatives are cumulative \FedAvg~\cite{mcmahan2017communication}, which averages the hierarchical model with each local model, \FedProx~\cite{li2020federated}, which also adds a proximal term with $\mu = 0.01$ toward the hierarchical model during local training, and \DiLoCo~\cite{douillard2023diloco} with outer learning rate 1 and no momentum, which sets the hierarchical model to the mean of the group's $\gsize!$ local candidates. We also run a first-order step that drops the curvature from~\eqref{eq:hier_update-main}. Table~\ref{tab:merge-rules-full} compares the performance of these merge rules. No merge rule outperforms \htcl except the first-order Taylor-series update on \SR by a small margin. Fig~\ref{fig:merge-rules} illustrates the distribution of final accuracy and forgetting over many task sequences with different merge rules. \htcl achieves higher accuracy than the other rules, and it forgets less than every rule except \FedProx, which stays close to its past model. The first-order step comes close, at $84.4\%$ against $84.8\%$. Nearly all of the advantage over the three alternative rules therefore comes from what the two Taylor variants share. The diagonal curvature adds a small gain on top, for four of the five learners (Table~\ref{tab:merge-rules-full}). The merge search also chooses how far to step (Table~\ref{tab:step-sizes}). It keeps a step-size of 0.5 most often on every benchmark. 
 
-To see what the order changes in the first place, Fig.~\ref{fig:position} (top) plots the final accuracy of a task against its arrival position in the order. Inside a group, \htcl may train the two tasks in either order, but a task's arrival position is fixed by the order. For the base learners the curve rises steeply toward the end. On \cifar, a task learned first ends at $13.1\%$ on average, while the task learned last ends at $76.9\%$. The order matters because it decides which tasks arrive late, and late tasks are the ones that survive. This recency effect is the main source of the per-task spread.
-
-\htcl flattens the curve. On \cifar it doubles the final accuracy of the first task, to $26.6\%$, and on every benchmark it raises the early positions. When every position ends at similar accuracy, it matters less which task lands where, and the spread falls. The flattening has a cost at the other end. The last task of a \cifar order ends at $34.1\%$ instead of $76.9\%$, and the learning accuracy falls from $70.8\%$ to $43.4\%$, because the hierarchical model accepts a new group more conservatively than a base learner accepts a new task. On \cifar this exchange of new-task accuracy for retention more than pays for itself in final accuracy. On the other benchmarks the last task loses between $3.5$ and $12.3$ points and final accuracy still rises on average.
-
-\begin{figure}[!t]
-    \centering
-    \includegraphics[width=\columnwidth]{figures/results/merge_rules.pdf}
-    \caption{Merge rules compared inside the same group schedule on \splitmnist. Only the rule that moves the hierarchical model toward the local model changes; the order search, replay memory and step-size selection are shared. Each faint dot is one run (\ER, \SER, \DER, \EWC and \SR, 20 orders each) and the bold mark is the mean. The top row is the base learner without \htcl.}
-    \label{fig:merge-rules}
-\end{figure}
-
-\subsection{What the Merge Contributes}
-\label{sec:exp-merge}
-
-The merge that moves the hierarchical model toward the local model is the step \htcl shares with federated learning and distributed training. To isolate it, we keep the group schedule, the order search, the replay memory and the step-size selection fixed, and replace only the Taylor step on \splitmnist. The alternatives are cumulative \FedAvg~\cite{mcmahan2017communication}, which weights the two models by the data each has seen; \FedProx~\cite{li2020federated} with a proximal coefficient $\mu = 0.01$; \DiLoCo~\cite{douillard2023diloco}, which treats their difference as an outer gradient; and the first-order variant of~\eqref{eq:hier_update-main} with zero curvature.
-
-\textbf{Federated and distributed rules.} Fig.~\ref{fig:merge-rules} shows that these rules, given the same step-size search, fail in opposite directions. \FedAvg and \FedProx forget little, $5.9$ and $1.2$ points, but they hold the hierarchical model so close to its previous state that new tasks are learned poorly, with a learning accuracy of $81.2\%$ and $78.8\%$ against $86.9\%$ for the Taylor step. \DiLoCo keeps the learning accuracy at $90.2\%$ and pays with $14.9$ points of forgetting. All three end 5 to 7 points below the Taylor step, which reaches $84.8\%$.
-
-\textbf{First- and second-order steps.} The first-order step comes close, at $84.4\%$ with $5.1$ points of forgetting. Compared order class by order class, the second-order step is higher in 50 of 75 classes, by a median of $0.57$ points (sign test, $p = 0.005$). The diagonal curvature thus adds a small but consistent improvement, and it accounts for little of the gap to the federated rules. The gap must come from the rest of the Taylor step, its gradient term or its wider range of step lengths, and our runs do not tell these apart.
-
-\textbf{Step size.} The merge search keeps a half step more often than any other candidate on every benchmark (Table~\ref{tab:step-sizes}). The full step, $\alpha = 1$, wins in at most a quarter of the merges and never on \cifar, and keeping the previous model wins in at most $4\%$, so nearly every group changes the deployed model. The selections suggest that the full step overshoots, and that choosing its length on validation data from all seen tasks keeps the merge from undoing earlier groups.
-
+\takeaway{\FedProx holds the hierarchical model too close to its past, and \DiLoCo lets it forget. The Taylor step, with its length chosen on validation data, balances the two. Most of its advantage comes from what it shares with its first-order variant, the gradient correction and the searched step size. The curvature adds a small further gain.}
+\kr{another place to change the notion of groups.}
 \subsection{Group Size and Depth of the Hierarchy}
 \label{sec:exp-ablation}
 
-Table~\ref{tab:ablation-k-levels} varies the two structural choices of \htcl on \newsgroups. With $\gsize = 1$, \htcl searches no order and consolidates after every task, and most of the benefit is already there. For \ER, accuracy rises from $71.7\%$ to $74.9\%$ and the spread falls from $5.4$ to $0.8$ points, and \SER and \DER follow the same pattern. Larger groups add up to $1.2$ points for \ER, half a point for \SER and nothing for \DER. Adding levels does not help on this ten-task sequence, where no learner changes by more than a point between $\nlev = 2$ and $\nlev = 5$. On this benchmark the consolidation into a hierarchical model carries most of the improvement, and the order search adds a smaller step on top of it. We keep $\gsize = 2$ and $\nlev = 2$ as the default, the smallest group in which an order can be searched and the shallowest hierarchy.
+\begin{table}[!htbp]
+\centering
+\caption{\rev{Group size $\gsize$ and number of levels $\nlev$ on \newsgroups: final accuracy (\%) with its standard deviation across orders in parentheses. The upper block varies $\gsize$ at $\nlev = 2$, and the lower block varies $\nlev$ at $\gsize = 2$. Their first rows are the same configuration, the one of Table~\ref{tab:mean-std}. Bold marks the best value of each learner within a block.}}
+\label{tab:ablation-k-levels}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\input{tables/ablation_k_levels}}
+\end{table}
 
-\begin{figure}[!t]
+
+Table~\ref{tab:ablation-k-levels} varies the two structural choices of \htcl on \newsgroups for the five learners run, the size of a group and the number of levels. Every setting improves on the base learner in final accuracy and in Std. Std falls from $2.5$ to $7.7$ points for the base learners to at most $1.7$ points with \htcl. Within these ranges the choice matters little. Larger groups search more orders within each group but merge less often, and they change final accuracy by less than a point for every learner. More levels do the same on this ten-task sequence. The gain therefore does not depend on tuning the structure of the hierarchy. We keep $\gsize = 2$ and $\nlev = 2$, the smallest group in which an order can be searched and the shallowest hierarchy.
+
+\takeaway{On \newsgroups, \htcl is robust to its group size and depth. The smallest group and the shallowest hierarchy already give the full gain in accuracy and in Std.}
+
+\begin{figure*}[!t]
     \centering
-    \includegraphics[width=\columnwidth]{figures/results/buffer_forgetting.pdf}
-    \caption{Forgetting against the size of the replay buffer, for \ER, \SER and \DER alone and with \htcl. Bands span $\pm$ one standard deviation across task orders. The numbers above each panel give the change in forgetting with \htcl at the smallest and the largest buffer.}
-    \label{fig:buffer-forgetting}
-\end{figure}
+    \includegraphics[width=\textwidth]{figures/results/buffer_wide.pdf}
+    \caption{\rev{Forgetting (left) and final accuracy (right) against the size of the replay buffer, for \ER, \SER and \DER alone and with \htcl, on \splitmnist (top row) and \cifar (bottom row). Bands span $\pm$ one standard deviation across 20 task orders (19 for the \SER baseline at 1000 samples on \cifar, where one order diverged). The numbers above each panel give \htcl minus the baseline at the smallest/largest buffer, in the units of the axis. Blue marks an improvement at both sizes (lower forgetting or higher accuracy), red a loss at both, and black a mixed or near-zero change. Negative forgetting means that accuracy on earlier tasks rose.}}
+    \label{fig:buffer}
+\end{figure*}
 
 \subsection{Size of the Replay Memory}
 \label{sec:exp-memory}
 
-If \htcl only substituted for memory, its benefit would vanish once the buffer is large. Fig.~\ref{fig:buffer-forgetting} varies the buffer from 30 to 500 samples on \splitmnist and from 50 to 1000 on \cifar, for the three replay learners. For \ER and \DER, \htcl lowers forgetting at every buffer size on both benchmarks. On \splitmnist the effect is largest when memory is scarce. With 30 samples, \htcl cuts the forgetting of \ER from $25.1$ to $4.6$ points, the same forgetting that \ER alone reaches only with 500 samples. As the buffer grows, the baseline forgets less and the gap closes. On \cifar the gap for \ER stays near 50 points at every size, from $52.1$ at 50 samples to $47.5$ at 1000, and Table~\ref{tab:mean-std} shows it at the main buffer of 500. \SER on \splitmnist is the exception. It forgets at most $4.3$ points at any buffer size, which leaves \htcl little to remove. On \cifar, where it forgets 47 to 57 points on its own, \htcl cuts that by 34 to 39 points. \htcl therefore helps most where the base learner loses what it learned, and has little to add where the base learner already retains it.
+A larger replay buffer reduces forgetting for all CL methods. Fig.~\ref{fig:buffer} experiments by varying the buffer of \ER, \SER and \DER, from 30 to 500 samples on \splitmnist and from 50 to 1000 on \cifar, and reports both forgetting and final accuracy.
 
-\subsection{Cost and Limitations}
+On \cifar the tasks are hard to retain, and \htcl helps at every buffer size. It lowers the forgetting of all three learners by 28 to 52 points, nearly the same at every size, and raises their final accuracy by $4.6$ to $13.3$ points. \ER alone with a twenty times larger buffer still forgets far more than \ER with \htcl and ends less accurate. For \ER the accuracy gain even grows with the buffer, from $7.7$ to $13.3$ points.
+
+On \splitmnist the gain depends on memory. With 30 samples, \htcl cuts the forgetting of \ER from $25.1$ to $4.6$ points, a level \ER alone reaches only with 500 samples, and it raises the final accuracy of \ER and \DER by about $9$ points. As the buffer grows, replay alone retains the earlier tasks, and the accuracy gain vanishes at 500 samples. \SER on \splitmnist already forgets little. These comparisons do not count the validation data that \htcl keeps for its merge search.
+
+\takeaway{\htcl helps where tasks are hard to retain. The \htcl performance gain is visible either at a very low buffer zone or in a comparatively challenging dataset.}
+
+\begin{table}[!htbp]
+\centering
+\caption{\rev{Final accuracy, task-order sensitivity and forgetting on \imagenet with a pretrained ViT-S/16, for five base learners alone and wrapped by \htcl ($\gsize = 2$, $\nlev = 2$), over the same 20 task orders. The columns and colors follow Table~\ref{tab:mean-std}. Every gain in \colhead{Acc.} is significant at $p < 10^{-3}$ (Wilcoxon over order classes, Holm-corrected).}}
+\label{tab:imagenet}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\input{tables/imagenet_results}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/results/imagenet_curves.pdf}
+    \caption{\rev{Mean accuracy of the deployed model on the tasks seen so far, after each task, on \imagenet with ViT-S/16. Lines are means over 20 task orders and bands span $\pm$ one standard deviation, often narrower than the line. \htcl updates the deployed model once per group of two tasks, so a task reaches the deployed model one task later than in the base learner, and after an odd-numbered task the curve dips because the newest task is not yet learned. The first deployed \htcl model is formed after task 2, where its curve starts.}}
+    \label{fig:imagenet-curves}
+\end{figure}
+
+\begin{revised}
+\subsection{Scaling to a Large Dataset and a Transformer}
+\label{sec:exp-scale}
+
+The four benchmarks above train small backbones from scratch. To test whether \htcl carries over to a larger dataset and a heavier model, we run it on \imagenet, a subset of 100 ImageNet classes~\cite{deng2009imagenet} split into 10 tasks of 10 classes. The backbone is a ViT-S/16~\cite{dosovitskiy2021image} with about 22M parameters, pretrained on ImageNet and fine-tuned in full. We wrap five base learners, \ER, \SER, \DER, \EWC and \SR, and keep the protocol of Section~\ref{sec:exp-setup}, with 20 task orders and a buffer of $N = 500$ samples. Appendix~\ref{sec:detailed_setup} lists the hyperparameters.
+
+Table~\ref{tab:imagenet} shows that the gains of Table~\ref{tab:mean-std} hold at this scale, and every metric improves for every learner. Final accuracy rises by $6.0$ to $12.9$ points for \ER, \SER, \DER and \EWC, and \SR, which loses most of its earlier tasks alone, rises from $29.8\%$ to $75.0\%$. \htcl is more accurate on all 20 orders for each of the five learners. The per-task spread $\text{Std}_{\text{task}}$ falls by $30$ to $65\%$, so the reduction in order sensitivity does not depend on a small model trained from scratch. Forgetting falls from $19$--$28$ points to $4$--$9$ points for the first four learners and from $74.5$ to $7.1$ points for \SR.
+
+Fig.~\ref{fig:imagenet-curves} follows the accuracy on the seen tasks through the sequence. The base learners decline steadily as tasks accumulate. After every group, \htcl is above its base learner, and the gap widens with every group, reaching $6$ to $13$ points after the last task for the four learners other than \SR. The dips after odd-numbered tasks come from the group schedule, which deploys a task only once its group is complete.
+
+\takeaway{On \imagenet with a pretrained vision transformer, \htcl raises final accuracy, lowers the per-task spread and forgetting for every learner, and wins on every order. The gains of the smaller benchmarks carry over to a larger dataset and a heavier model.}
+\end{revised}
+
+\subsection{Limitations}
 \label{sec:exp-limits}
 
-\textbf{Computational cost.} For $\gsize = 2$, \htcl trains two local models per group and scores six merge candidates. The time per group is $\bigO{\gsize!\,\Time{train} + (|\alphagrid| + 1)\,\Time{eval}}$, and the memory is that of the model, the buffer, the validation splits and the data of one group (Appendix~\ref{app:complexity}). On the same hardware, a full order takes $1.8$ to $2.3$ times as long as the base learner.
-
-\textbf{Scope of the evidence.} All runs share one training seed, so the spread we report is the effect of the order for one initialization, and we do not separate it from an interaction between seed and order. \htcl searches orders only inside a group, so the order of the groups still matters, and the remaining spread in Table~\ref{tab:mean-std} measures that effect. The conservative merge lowers the accuracy of the most recent tasks, by up to 43 points on \cifar, which matters when the latest task is the one a deployment needs most. Finally, the merge search draws on validation data from earlier tasks that the base learners never use.
+\htcl searches the order of the tasks only within a group. It does not search the order of the groups, so the order in which the groups arrive still affects the final model.

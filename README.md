@@ -29,7 +29,7 @@ The device is picked as `--device` > `HTCL_DEVICE` > mps > cuda > cpu.
 
 ## Datasets
 
-All data lives under `data/` (git-ignored) and downloads on first use.
+All data lives under `data/` (git-ignored). Everything except ImageNet downloads on first use.
 
 | key | source | location | notes |
 |---|---|---|---|
@@ -37,7 +37,23 @@ All data lives under `data/` (git-ignored) and downloads on first use.
 | `cifar100` | torchvision CIFAR-100 | `data/cifar-100-python` | 10 tasks (5/20 in the storyline) |
 | `news20` | scikit-learn `fetch_20newsgroups` | scikit-learn cache (`~/scikit_learn_data`) | TF-IDF fit on train only |
 | `cora` | PyG `Planetoid` | `data/Planetoid` | full graph, tasks are node masks |
+| `imagenet100` | ILSVRC2012, CMC 100-class split | `data/imagenet100` | build with `scripts/prepare_imagenet100.py` |
 | `mnist_classil3` | MNIST | `data/MNIST` | E4 only, Class-IL, 3 tasks |
+
+ImageNet-100 needs a local ILSVRC2012 copy:
+
+```bash
+python scripts/prepare_imagenet100.py --imagenet-dir /path/to/ILSVRC2012 [--val-labels LOC_val_solution.csv]
+```
+
+It writes symlinks to `data/imagenet100/{train,val}/<wnid>/`. The pretrained ViT-S/16 weights
+(`vit_small_patch16_224`) come from the timm / Hugging Face cache on first use.
+
+**Local proxy.** Without ImageNet, `python scripts/make_imagenet100_proxy.py` downloads Tiny-ImageNet and
+builds `data/imagenet100_proxy` (100 classes, 50 train and 50 val images per class, upsampled to 224). Point
+`imagenet_root` at it in a copy of `configs/e9_imagenet.yaml`, with a different `experiment` name. Proxy runs
+carry `proxy=True` in their dataset label, so they never pass for ImageNet-100 results. Tiny-ImageNet images
+come from ImageNet and may overlap the ViT's pretraining data.
 
 ## Running experiments
 
@@ -91,6 +107,7 @@ section to every command, including `aggregate`.
 | Window-size break-even (E6) | `configs/e6_group_size.yaml` | `run configs/e6_group_size.yaml --all` | `runs/e6_group_size/` |
 | Buffer-size sweep (E7) | `configs/e7_buffer.yaml` | `run configs/e7_buffer.yaml --all` | `runs/e7_buffer/` |
 | Federated comparison (E8) | `configs/e8_federated.yaml` | `run configs/e8_federated.yaml --all` | `runs/e8_federated/` |
+| ImageNet-100, ViT-S/16 (E9) | `configs/e9_imagenet.yaml` | `run configs/e9_imagenet.yaml --all` | `runs/e9_imagenet/` |
 | Ablation: HTCL vs V1 (no merge), V2 (single jump), random order, first-order, online schedule (R1) | `configs/r1_ablation.yaml` | `run configs/r1_ablation.yaml --all` | `runs/r1_ablation/` |
 | Compute-matched repeats (R2) | `configs/r2_compute_matched.yaml` | `run configs/r2_compute_matched.yaml --all` | `runs/r2_compute_matched/` |
 | Sensitivity to λ and curvature (R3) | `configs/r3_sensitivity.yaml` | `run configs/r3_sensitivity.yaml --all` | `runs/r3_sensitivity/` |
@@ -107,7 +124,7 @@ overrides:
 | Run | Overrides | Use |
 |---|---|---|
 | Smoke | `--samples-per-class 5 --orders 2 --epochs 1 --runs-root runs/_smoke` | Checks that every code path runs. The numbers are meaningless (often chance). |
-| Local validation | `--samples-per-class 50` (small datasets, 20 orders); `--samples-per-class 50 --orders 3` (CIFAR-100) | All metrics and resume on a laptop GPU (MPS). |
+| Local validation | `--samples-per-class 50` (small datasets, 20 orders); `--samples-per-class 50 --orders 3` (CIFAR-100, ImageNet-100) | All metrics and resume on a laptop GPU (MPS). |
 | Full | none | Paper numbers. Run on a cluster with `--job N` per array task. |
 
 Orders are a fixed seeded sequence, so `--orders 3` gives the first 3 orders of the full run. `--samples-per-class`

@@ -5,28 +5,49 @@ This appendix derives the closed-form step of Section~\ref{sec:hierarchical_upda
 
 \begin{lemma}
 \label{prop:main}
-If $\Hreg{t-1} \succ 0$, the surrogate objective~\eqref{eq:surrogate} is strictly convex and its unique minimizer is
+If $\Hreg{s-1} \succ 0$, the surrogate objective~\eqref{eq:surrogate} is strictly convex and its unique minimizer is
 \begin{equation}
 \label{eq:deltaW}
-\Dw^{*} = \left(\Hreg{t-1}\right)^{-1}\!\left(\reg \, \Dd^{(t)} - \gT{t-1}\right),
+\Dw^{*} = \left(\Hreg{s-1}\right)^{-1}\!\left(\reg \, \Dd^{(s)} - \gT{s-1}\right),
 \end{equation}
 so that the full step, $\alpha = 1$ in Algorithm~\ref{alg:task-ordering}, gives
 \begin{equation}
 \label{eq:hier_update}
-\whT{1}{t} = \whT{1}{t-1} + \left(\Hreg{t-1}\right)^{-1}\!\left(\reg \, \Dd^{(t)} - \gT{t-1}\right),
+\whT{1}{s} = \whT{1}{s-1} + \left(\Hreg{s-1}\right)^{-1}\!\left(\reg \, \Dd^{(s)} - \gT{s-1}\right),
 \end{equation}
-where $\Dd^{(t)} = \wlT{t} - \whT{1}{t-1}$.
+where $\Dd^{(s)} = \wlT{s} - \whT{1}{s-1}$.
 \end{lemma}
 
 \begin{proof}
 Setting the gradient of~\eqref{eq:surrogate} with respect to $\Dw$ to zero gives
 \begin{align*}
-    \nabla_{\Dw} &\Bigg[ \underbrace{\hat{\J}_t(\whT{1}{t-1})}_{\text{const.}} + {\gT{t-1}}^\top \Dw + \tfrac{1}{2} \Dw^\top \HT{t-1} \Dw \\
-    &\quad + \tfrac{\reg}{2} \left\| \Dw - \Dd^{(t)} \right\|^2 \Bigg] = 0 \\
-    &\Rightarrow \gT{t-1} + \HT{t-1} \Dw + \reg \left(\Dw - \Dd^{(t)}\right) = 0 \\
-    &\Rightarrow \left(\Hreg{t-1}\right) \Dw = \reg \, \Dd^{(t)} - \gT{t-1}.
+    \nabla_{\Dw} &\Bigg[ \underbrace{\J(\whT{1}{s-1})}_{\text{const.}} + {\gT{s-1}}^\top \Dw + \tfrac{1}{2} \Dw^\top \HT{s-1} \Dw \\
+    &\quad + \tfrac{\reg}{2} \left\| \Dw - \Dd^{(s)} \right\|^2 \Bigg] = 0 \\
+    &\Rightarrow \gT{s-1} + \HT{s-1} \Dw + \reg \left(\Dw - \Dd^{(s)}\right) = 0 \\
+    &\Rightarrow \left(\Hreg{s-1}\right) \Dw = \reg \, \Dd^{(s)} - \gT{s-1}.
 \end{align*}
-The Hessian of the surrogate is $\Hreg{t-1}$, whose eigenvalues are those of $\HT{t-1}$ shifted by $\reg$, so that $\eigmin(\Hreg{t-1}) = \eigmin(\HT{t-1}) + \reg$. Whenever $\reg > -\eigmin(\HT{t-1})$, the matrix is positive definite and invertible, the surrogate is strictly convex, and the stationary point above is its unique global minimizer.
+The Hessian of the surrogate is $\Hreg{s-1}$, whose eigenvalues are those of $\HT{s-1}$ shifted by $\reg$, so that $\eigmin(\Hreg{s-1}) = \eigmin(\HT{s-1}) + \reg$. Whenever $\reg > -\eigmin(\HT{s-1})$, the matrix is positive definite and invertible, the surrogate is strictly convex, and the stationary point above is its unique global minimizer.
 \end{proof}
 
-In our experiments $\HT{t-1}$ is a diagonal empirical Fisher matrix. Its entries are averages of squared gradients and therefore never negative, so any $\reg > 0$ satisfies the condition, and the inverse in~\eqref{eq:deltaW} reduces to an elementwise division that costs $\bigO{\pdim}$ time and memory.
+In our experiments $\HT{s-1}$ is a diagonal empirical Fisher matrix. Its entries are averages of squared gradients and therefore never negative, so any $\reg > 0$ satisfies the condition, and the inverse in~\eqref{eq:deltaW} reduces to an elementwise division that costs $\bigO{\pdim}$ time and memory.
+
+\subsection{Implementation of the Merge}
+\label{app:merge-impl}
+
+This subsection gives the details of the merge of Sections~\ref{sec:hierarchical_update} and~\ref{sec:step_size} that the main text leaves out.
+
+\textbf{Merge data.} At the merge, \htcl holds the training data of the current group and, for a replay learner, its buffer, which by then also holds samples of the current group. The gradient and the curvature are those of their mean cross-entropy, without the penalty or distillation terms of the base learner. For a replay learner, this loss estimates the cumulative loss $\J$ over the first $s$ groups with each task weighted by its share of $\mathcal{S}_s$, and the current group dominates, because the group holds many times more samples than the buffer. For a learner without a buffer, the merge data are the group alone, so the gradient and curvature of the merge use no stored samples. The reservoir that \htcl lends such a learner (Section~\ref{sec:order_search}) still reaches the deployed model, through the local model and the batch-norm statistics, and \htcl with such a learner stores $N$ samples that the learner alone does not.
+
+\textbf{Why the pull.} Unlike the expansion behind \EWC, the expansion in~\eqref{eq:surrogate} is taken away from a minimum, so the gradient term remains, and the curvature reflects the loss on data dominated by the new group. Minimizing the expansion alone would give the Newton step $-(\HT{s-1})^{-1}\gT{s-1}$, which is unreliable here, since the expansion holds only near $\whT{1}{s-1}$ and the curvature is estimated from a few hundred samples. The local model offers a firmer reference, and the pull toward it anchors the step. Equivalently to~\eqref{eq:hier_update}, $\whT{1}{s} = (\Hreg{s-1})^{-1}\bigl(\HT{s-1}\whT{1}{s-1} - \gT{s-1} + \reg\,\wlT{s}\bigr)$. Where $\HT{s-1}$ is positive definite, this is a curvature-weighted average of the Newton point $\whT{1}{s-1} - (\HT{s-1})^{-1}\gT{s-1}$ of the merge-data loss and the local model. The form resembles Fisher-weighted model merging~\cite{lee2017overcoming, matena2022merging}, except that there each model is weighted by the curvature of its own tasks, whereas here both weights come from one quadratic model of the merge data.
+
+\textbf{Curvature.} The diagonal empirical Fisher matrix averages squared per-sample gradients of the loss over $n_F = 512$ samples drawn uniformly from the merge data, and $\HT{s-1}$ denotes this matrix in our experiments. The empirical Fisher matrix is a rough proxy for the Hessian even near a minimum, and a close one only under conditions such as a well-specified model~\cite{kunstner2019limitations}. Away from one, each diagonal entry is the squared mean gradient plus the variance of the per-sample gradients, so we read it as a per-weight measure of how strongly, and how noisily, the loss on the merge data responds to each weight. Its entries are never negative, so any $\reg > 0$ keeps $\Hreg{s-1}$ positive definite. The gradient and the Fisher matrix are computed with dropout off and the batch-norm statistics fixed.
+
+\textbf{Setting the pull.} With $\reg = 1/\eta$ and without curvature, \eqref{eq:surrogate} becomes ${\gT{s-1}}^{\top}\Dw + \tfrac{1}{2\eta}\|\Dw - \Dd^{(s)}\|^2$, the proximal form of one plain gradient step with learning rate $\eta$, so the merge adds to the gap $\Dd^{(s)}$ a single descent step on the merge data, taken at $\whT{1}{s-1}$. With the momentum of $0.9$ that the base learners use, this step is about a tenth of one of their own steps, and a much smaller $\reg$ would let it dominate. With the diagonal Fisher matrix, each weight $p$ moves independently of the others, by
+\begin{equation}
+    \label{eq:step-reading}
+    \Dw^{*}_p = \frac{\reg \, \Delta d^{(s)}_p - g^{(s-1)}_p}{H^{(s-1)}_{pp} + \reg} = \frac{\Delta d^{(s)}_p - \eta \, g^{(s-1)}_p}{1 + \eta \, H^{(s-1)}_{pp}}.
+\end{equation}
+At this pull, the step is the gap $\Dd^{(s)}$, which accumulates every step the base learner took on the group, corrected by one gradient step and divided by $1 + \eta H^{(s-1)}_{pp}$ on each weight. The denominator shrinks a weight's step noticeably only where $\eta H^{(s-1)}_{pp}$ is not small, for instance by $9\%$ at $\eta H^{(s-1)}_{pp} = 0.1$. When $\eta H^{(s-1)}_{pp} \ll 1$ for most weights, the merge candidates~\eqref{eq:candidates} reduce to $\whT{1}{s-1} + \alpha(\Dd^{(s)} - \eta\,\gT{s-1})$, an interpolation toward the local model shifted by one gradient step and chosen on validation data, and the curvature acts only as a small correction. The protection of the earlier groups then rests mainly on the step size, and Section~\ref{sec:exp-merge} measures what the curvature adds over the first-order step.
+
+\textbf{Step size and batch normalization.} The grid $\alphagrid$ is coarse to limit the number of evaluations. In networks with batch normalization, the stored mean and variance of each layer are valid only for the weights from which they were computed. Before scoring, \htcl therefore resets them for each merge candidate and re-estimates them as an average over one shuffled pass in training mode over the current group and the buffer or, for a learner without a buffer, the lent reservoir. This pass only estimates statistics and takes no gradient step, and the guarantee of Section~\ref{sec:step_size} holds for the candidates with their re-estimated statistics. Ties go to the larger step, so that the hierarchical model does not stall, and the local model loses all ties, since it is the one candidate the merge has not corrected. The local model deployed after the first group also has its statistics re-estimated. A last group shorter than $\gsize$ is merged like any other.
+

@@ -1,0 +1,77 @@
+\section{Notation}
+\label{app:notation}
+
+This section collects the symbols used in the paper. The task and sequence symbols are introduced in Section~\ref{sec:preliminaries}, the model and merge symbols in Sections~\ref{sec:htcl_framework}--\ref{sec:step_size}, and the evaluation symbols in Sections~\ref{sec:problem_formulation} and~\ref{sec:exp-metrics}. Indices follow one convention throughout: $t$ indexes time, $i$ sequences, $j$ tasks, $s$ groups and $h$ levels of the hierarchy.
+
+\newcommand{\notationblock}[2]{%
+  \par\vspace{6pt}\noindent\textbf{#1}\par\nopagebreak\vspace{2pt}
+  \noindent{\small\renewcommand{\arraystretch}{1.15}%
+  \begin{tabularx}{\columnwidth}{@{}>{$}l<{$}@{\hspace{8pt}}X@{}}
+  \toprule
+  \text{Symbol} & Meaning\\
+  \midrule
+  #2
+  \bottomrule
+  \end{tabularx}}\par}
+
+\notationblock{Tasks and sequences.}{%
+  \ntasks & number of tasks in the stream\\
+  t & time instance at which a task is observed, $t = 1, \ldots, \ntasks$\\
+  \tsk(t) & the task observed at time $t$\\
+  \D_j & dataset of task $j$, split into training, validation and test data\\
+  \perm(i) & the $i$-th sequence, an ordering of the $\ntasks$ tasks, $i = 1, \ldots, \ntasks!$\\
+  \perm(i)[t] & index of the task observed at time $t$ in the sequence $\perm(i)$\\
+  \permset & set of all $\ntasks!$ sequences\\
+}
+
+\notationblock{Groups and orders within a group.}{%
+  \gsize & group size, the number of tasks whose orders are searched together\\
+  \ngroups & number of groups, $\ntasks \approx \ngroups \gsize$\\
+  \G_s & the $s$-th group of consecutive tasks, $s = 1, \ldots, \ngroups$\\
+  \gperm & an order of the tasks within a group\\
+  \gpermset_s & set of the $\gsize!$ orders of the tasks in $\G_s$\\
+}
+
+\notationblock{Models and learners.}{%
+  \w \in \R^{\pdim} & weights of a model with $\pdim$ parameters\\
+  \w^{*}_{\perm(i)} & weights that the learner reaches under the sequence $\perm(i)$\\
+  \baselearner & base learner, the continual learning method that \htcl wraps\\
+  \TrainSeq_{\baselearner} & sequential training of a model by $\baselearner$ on the tasks of a group in a given order\\
+  \wl^{(s,\gperm)} & candidate local model, trained on $\G_s$ in the order $\gperm$\\
+  \wlT{s} & local model of group $s$, the candidate with the best validation accuracy\\
+  \whT{1}{s} & hierarchical (deployed) model after the first $s$ groups; $\whT{1}{0}$ is a random initialization\\
+  \wh{h} & hierarchical model at level $h$ of a deeper hierarchy\\
+  \nlev & number of levels, the local model and the hierarchical models\\
+  \replaybuf,\ \Bbuf & replay buffer and its size in samples\\
+}
+
+\notationblock{Losses and the merge.}{%
+  \loss(\w, \D) & mean loss of the model $\w$ on the dataset $\D$\\
+  \J_{\perm(i)}(\w) & cumulative loss over the tasks of the sequence $\perm(i)$, Eq.~\eqref{eq:standCL}\\
+  \gT{s-1},\ \HT{s-1} & gradient and Hessian of the cumulative loss at $\whT{1}{s-1}$\\
+  \Dd^{(s)} & gap between the local and the hierarchical model, $\wlT{s} - \whT{1}{s-1}$\\
+  \Dw,\ \Dw^{*} & merge step and its closed form, Eq.~\eqref{eq:deltaW-main}\\
+  \reg & strength of the pull toward the local model, set to $1/\eta$\\
+  \eta & learning rate of the base learner\\
+  \eigmin(\cdot) & smallest eigenvalue of a matrix\\
+  \alpha,\ \alphagrid & step size along $\Dw^{*}$ and the grid of step sizes searched\\
+  \candset & merge candidates, Eq.~\eqref{eq:candidates}\\
+}
+
+\notationblock{Evaluation.}{%
+  \Acc_j(\w) & test accuracy of the model $\w$ on task $j$\\
+  \bar{\Acc}(\w) & mean of $\Acc_j(\w)$ over the $\ntasks$ tasks\\
+  \mu_j & mean accuracy of task $j$ over sequences\\
+  \Eval_{\mathcal{K}}(\w) & mean validation accuracy of $\w$ over the tasks in $\mathcal{K}$\\
+  \Acc_{t,j} & accuracy on task $j$ after learning the task observed at time $t$\\
+  t_j & time at which task $j$ is first learned\\
+  \mathcal{F} & tasks learned before the final step\\
+  \text{Acc},\ \text{Forg} & mean final accuracy and mean forgetting, Eq.~\eqref{eq:metrics}\\
+  \text{Std}_{\text{task}} & standard deviation of a single task's final accuracy across orders, averaged over tasks\\
+  \text{Std} & standard deviation of the final accuracy across orders\\
+}
+
+\notationblock{Cost.}{%
+  \Niter & minibatch updates per order of a group\\
+  \Tstep & cost of one minibatch update\\
+}
