@@ -1,0 +1,40 @@
+{
+  "experiment": "e9_imagenet",
+  "dataset": {
+    "scenario": "domain",
+    "seed": 0,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "data_root": "data",
+    "name": "imagenet100",
+    "imagenet_root": "data/imagenet100",
+    "lr": 0.001,
+    "batch_size": 32,
+    "epochs": 5,
+    "buffer_size": 500,
+    "samples_per_class": null,
+    "num_tasks": 10
+  },
+  "method": {
+    "lam": 400.0,
+    "fisher_samples": 512,
+    "name": "ewc"
+  },
+  "order": [
+    6,
+    4,
+    8,
+    1,
+    7,
+    0,
+    3,
+    9,
+    2,
+    5
+  ],
+  "order_index": 13,
+  "seed": 0,
+  "job_id": "e5f0bf4adbd5",
+  "dataset_label": "imagenet100",
+  "method_label": "ewc"
+}
